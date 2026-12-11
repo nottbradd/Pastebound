@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="215" viewBox="0 0 900 215" role="img" aria-labelledby="logo-title logo-desc">
+<title id="logo-title">Three logo studies for the photo transfer app</title>
+<desc id="logo-desc">Frame Ferry, a photo riding in a hull. Pocket Slip, a print tucked into a pocket. Pastebound, a photo alongside a text cursor.</desc>
+<rect width="900" height="215" fill="#f7f7f4"/>
+<g aria-label="Frame Ferry">
+<rect x="99" y="24" width="106" height="106" rx="22" fill="#d6eae3"/>
+<g transform="translate(113 38) scale(1.21875)" fill="#20433f"><path fill-rule="evenodd" d="M14 11h29a2 2 0 0 1 2 2v21H12V13a2 2 0 0 1 2-2Zm4 6v11h5l8-7 6 5h2v-9Z"/><path d="M5 40h36l18-8-5 13c-2 5-5 8-12 8H21c-5 0-8-2-11-6Z"/></g>
+<text x="152" y="178" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" fill="#222725">Frame Ferry</text>
+</g>
+<g aria-label="Pocket Slip">
+<rect x="397" y="24" width="106" height="106" rx="22" fill="#f1dfe7"/>
+<g transform="translate(411 38) scale(1.21875)" fill="#563344"><path fill-rule="evenodd" d="m18 7 32 6-3 16-15 6-18-7Zm5 7-2 10 11 4 9-4 1-6Z"/><path d="m9 32 23 9 23-9v11c0 4-2 7-6 9l-14 6c-2 1-4 1-6 0l-14-6c-4-2-6-5-6-9Z"/></g>
+<text x="450" y="178" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" fill="#222725">Pocket Slip</text>
+</g>
+<g aria-label="Pastebound">
+<rect x="695" y="24" width="106" height="106" rx="22" fill="#F2E3E0"/>
+<g transform="translate(709 38) scale(1.21875)" fill="#681F2C"><path fill-rule="evenodd" d="M7 16h28a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2Zm4 6v16l7-8 5 5 8-8v-5Z"/><path d="M42 9h17v6h-5v34h5v6H42v-6h5V15h-5Z"/></g>
+<text x="748" y="178" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" fill="#222725">Pastebound</text>
+</g>
+</svg>

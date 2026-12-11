@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">Pastebound</title>
+  <desc id="desc">An oxblood photo and text cursor on a pale rose tile.</desc>
+  <rect width="64" height="64" rx="13" fill="#F2E3E0"/>
+  <g fill="#681F2C" transform="translate(6 6) scale(.8125)">
+    <path fill-rule="evenodd" d="M7 16h28a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2Zm4 6v16l7-8 5 5 8-8v-5Z"/>
+    <path d="M42 9h17v6h-5v34h5v6H42v-6h5V15h-5Z"/>
+  </g>
+</svg>
