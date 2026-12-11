@@ -1,0 +1,20 @@
+{
+  "reviewDate": "2026-12-11",
+  "zipSha256": "686430a4b8cec15ff2475f5aa5333db0531577d7e8e078563d5ea4a36233a646",
+  "zipBytes": 64581965,
+  "allZipMembersCrcPassed": true,
+  "host": "Windows 11 x64, same PC and loopback",
+  "artifact": "Pastebound-M1-win-x64.zip",
+  "exeSha256": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919",
+  "pairing": "two QR codes read from the Windows dialog, client verified the displayed root and reused the same session after restart",
+  "input": "public astronaut PNG fixture",
+  "sendAttempts": 2,
+  "durableItemsAfterRestartAndRetry": 1,
+  "receiptsMatched": true,
+  "storedOriginalMatchedFixture": true,
+  "stagingEmpty": true,
+  "testPicturesEmpty": true,
+  "clipboardSequenceUnchanged": true,
+  "physicalPhone": false,
+  "cleanWindowsVM": false
+}

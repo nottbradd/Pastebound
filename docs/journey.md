@@ -38,6 +38,12 @@ The [M1 plan](specs/local-photo-transfer/plan.md) put the Windows receiver in th
 
 The [acceptance report](specs/local-photo-transfer/acceptance.md) records the Windows build, JPEG and PNG coverage, and the limits of the desktop WebKit test. Two early PNG uploads returned HTTP 500. The cause is still unknown. On the packaged build, [16 matching PNG requests from two clients](specs/local-photo-transfer/evidence/concurrent-retry.json) returned receipts for one stored item.
 
+### Checking the build for the archive
+
+A separate [package check](specs/local-photo-transfer/evidence/archive-review.json) matched both the local ZIP and its executable to the published checksums in the [original test record](specs/local-photo-transfer/evidence/packaged-run.json). Every ZIP entry passed its CRC check.
+
+The executable from that ZIP was launched on the same Windows PC with a fresh profile, an empty test Pictures folder and a loopback connection. A test client paired from the two QR codes, sent the [public PNG fixture](../tests/fixtures/README.md), restarted the receiver and resent the same photo with the same transfer ID. Both receipts matched. Windows kept one byte-identical original, left no partial transfer and made no change to the clipboard or test Pictures folder. This run covered a receiver restart on Windows. A clean Windows VM and a physical iPhone were outside this check.
+
 ### What goes in the next entry
 
 Follow the [phone checklist](iPhone.md#physical-iphone-11-check) to pair the physical iPhone 11, restart the Windows receiver and send a fresh portrait shot without scanning again. Paste it into the same Paint document from the live banner. Then try a shot with the PC offline and a send interrupted in progress. After each retry, check that the phone kept the shot until confirmation, that Photos stayed unchanged and that Windows received it once. Add the iOS version, Windows build and result to the acceptance report.
