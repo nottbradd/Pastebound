@@ -1,0 +1,17 @@
+{
+  "engine": "Playwright desktop WebKit 27.2",
+  "physicalIOS": false,
+  "input": "seeded JPEG in IndexedDB, camera denial simulated",
+  "certificate": "scoped browser test exception, separate Python TLS chain check passed",
+  "keyboardPairAndSend": true,
+  "cameraDeniedRecoveryShown": true,
+  "draftRestoredAndAcknowledged": true,
+  "widthsWithoutHorizontalOverflow": [
+    375,
+    414,
+    649,
+    650,
+    1440
+  ],
+  "retakeAndSendSeparateAt200Percent": true
+}

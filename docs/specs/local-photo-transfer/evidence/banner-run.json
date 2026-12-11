@@ -1,0 +1,19 @@
+{
+  "exeSha256": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919",
+  "actionSurface": "live native Windows banner",
+  "samePaintDocumentBeforeClickAndBeforeCtrlV": true,
+  "testRefocusedPaintAfterClick": false,
+  "receiverWindowStayedHidden": true,
+  "source": "fresh virtual camera capture",
+  "photoSha256": "84dc36796fd3122ea91a5c5e75fe3fe98dc4a98785e26d245ef60e7936083c64",
+  "pixels": [
+    512,
+    576
+  ],
+  "savedPaintVsOriginalMeanAbsoluteRGBError": [
+    0.21534898546006945,
+    0.3491414388020833,
+    0.4321322970920139
+  ],
+  "screenshot": "paint-banner-paste.png"
+}

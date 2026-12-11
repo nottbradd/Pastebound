@@ -1,0 +1,13 @@
+{
+  "zipSha256": "686430a4b8cec15ff2475f5aa5333db0531577d7e8e078563d5ea4a36233a646",
+  "exeSha256": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919",
+  "zipCrcCheck": "passed",
+  "extractedExeLaunched": true,
+  "privateLanInterfaceSelected": true,
+  "clientAndReceiver": "same Windows host, actual LAN address, no physical phone",
+  "shortcutBearerContract": "paired and retried a file-derived ID twice, one receipt",
+  "actualWindowsPicturesKnownFolder": true,
+  "arrivalCreatedNoPicture": true,
+  "twoSeparateSaves": true,
+  "originalAndBothSavesSha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+}

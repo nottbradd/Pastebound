@@ -1,0 +1,9 @@
+cryptography
+pillow
+playwright
+pywin32
+pywinauto
+requests
+zxing-cpp
+winrt-Windows.UI.Notifications
+winrt-Windows.Foundation

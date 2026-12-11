@@ -1,0 +1,116 @@
+{
+  "windows": "Windows-11-10.0.26300-SP0",
+  "iPhone": null,
+  "checks": {
+    "Pair": {
+      "renderedQRsDecoded": 2,
+      "rootFingerprintMatched": true,
+      "unpairedUpload": 401,
+      "usedInvite": 403,
+      "sameTlsKeyAfterProcessRestart": true,
+      "samePhoneCookieAfterProcessRestart": 200
+    },
+    "Receive": {
+      "windowsNotificationRecords": 1,
+      "buttons": [
+        "Copy image",
+        "Save to Pictures"
+      ],
+      "thumbnailPixels": [
+        213,
+        240
+      ],
+      "receivedImagePixels": [
+        512,
+        576
+      ],
+      "clipboardSequenceUnchanged": true,
+      "picturesAbsentAfterArrival": true,
+      "mainWindowHidden": true,
+      "sha256": "84dc36796fd3122ea91a5c5e75fe3fe98dc4a98785e26d245ef60e7936083c64"
+    },
+    "Sender layout": {
+      "widths": [
+        375,
+        1440
+      ],
+      "textEnlargement": "200% at 375 px, no horizontal overflow",
+      "retakeUndoRestoredFocus": true,
+      "reducedMotion": true
+    },
+    "Copy": {
+      "actionSurface": "Notification Center",
+      "clipboardPixels": [
+        512,
+        576
+      ],
+      "paintKeptFocus": false,
+      "receiverTookFocus": false,
+      "paste": "real Ctrl+V and Ctrl+S",
+      "meanAbsoluteChannelError": [
+        0.003543429904513889,
+        0.0038587782118055555,
+        0.004079182942708333
+      ],
+      "screenshot": "paint-paste.png",
+      "camera": "virtual test camera"
+    },
+    "Save notification": {
+      "actionSurface": "popup",
+      "originalUnchanged": true,
+      "existingFilePreserved": true,
+      "savedAs": "Collision-15700b32 (2).jpg",
+      "sha256": "84dc36796fd3122ea91a5c5e75fe3fe98dc4a98785e26d245ef60e7936083c64"
+    },
+    "Recover": {
+      "surface": "system tray > Recent photos",
+      "item": "PNG from missed notification",
+      "copyPixels": [
+        512,
+        512
+      ],
+      "savedBytesMatch": true,
+      "fullSavedPathShown": true
+    },
+    "EXIF orientation": {
+      "tag": 6,
+      "encoded": [
+        440,
+        320
+      ],
+      "clipboard": [
+        320,
+        440
+      ],
+      "meanAbsoluteChannelError": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "savedOriginalHashMatches": true
+    },
+    "Retry sender": {
+      "receiverOffline": "shot retained after page reload",
+      "ackDroppedAfterCommit": true,
+      "earlySuccess": false,
+      "newReceiptsAfterRetry": 1
+    },
+    "Interrupted body": {
+      "bytesBeforeProcessKill": 4096,
+      "partialReceipts": 0,
+      "stagingCleanAfterRestart": true,
+      "newReceiptsAfterTwoRetries": 1,
+      "conflictingID": 409,
+      "undecodableImage": 415
+    }
+  },
+  "errors": {},
+  "tls": "TLSv1.3",
+  "browser": "Microsoft Edge 158.0.4370.61",
+  "copyObservation": {
+    "surface": "Notification Center",
+    "paintForeground": false,
+    "receiverForeground": false,
+    "foregroundClass": "Shell_TrayWnd"
+  }
+}

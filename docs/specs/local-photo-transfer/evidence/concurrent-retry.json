@@ -1,0 +1,8 @@
+{
+  "concurrentClients": 2,
+  "matchingPNGRequests": 16,
+  "successfulReceipts": 16,
+  "distinctItems": 1,
+  "badDigest": 422,
+  "stagingEmpty": true
+}

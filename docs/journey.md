@@ -23,3 +23,23 @@ The [animation study](design/pastebound-transfer.gif) follows a coffee cup from 
 The [v0.1 spec](specs/local-photo-transfer/spec.md) split the work into two milestones. First prove one fresh shot from an iPhone 11 can reach one Windows PC. Then finish the native phone experience, share existing photos and screenshots, and switch between a remembered laptop and desktop.
 
 *Design image credits.* The mockups use the coffee photograph by Rachel Michetti, Chelsea by Stefan van der Walt and the brick texture by CC0Textures, distributed with scikit-image under CC0.
+
+## 11 December 2026 · The first Windows build
+
+The [M1 plan](specs/local-photo-transfer/plan.md) put the Windows receiver in the system tray. The PC serves a camera page over local HTTPS, so the first sender can run in Safari without a signed iOS app. The phone keeps its draft until the PC returns a matching receipt. The [iPhone guide](iPhone.md) covers setup and the [build script](../scripts/build.ps1) produces an unsigned, self-contained Windows x64 ZIP.
+
+| M1 check | What the build demonstrated |
+| --- | --- |
+| Pair | **Open on iPhone 11.** A Windows test client scanned the two displayed QR codes and reconnected after the receiver restarted. |
+| Receive | **Passed on Windows.** With the window closed, one photo produced [one banner](specs/local-photo-transfer/evidence/windows-banner.png). The clipboard and Pictures folder stayed unchanged on arrival. |
+| Copy | **Passed on Windows.** Clicking **Copy image** on the live banner left the same Paint document ready for **Ctrl+V**. The [pasted image](specs/local-photo-transfer/evidence/paint-banner-paste.png) came from a fresh virtual-camera capture. In the separate Notification Center test, Windows kept the shell in front and the test returned focus to Paint. |
+| Save and recover | **Passed on Windows.** Two saves preserved the original bytes in two separately named files. A dismissed banner left the photo in [Recent photos](specs/local-photo-transfer/evidence/recent-photos.png). |
+| Retry | **Open on iPhone 11.** Desktop Edge kept the shot through an outage and reload. When the reply was dropped after receipt, retrying left one item on the PC. |
+
+The [acceptance report](specs/local-photo-transfer/acceptance.md) records the Windows build, JPEG and PNG coverage, and the limits of the desktop WebKit test. Two early PNG uploads returned HTTP 500. The cause is still unknown. On the packaged build, [16 matching PNG requests from two clients](specs/local-photo-transfer/evidence/concurrent-retry.json) returned receipts for one stored item.
+
+### What goes in the next entry
+
+Follow the [phone checklist](iPhone.md#physical-iphone-11-check) to pair the physical iPhone 11, restart the Windows receiver and send a fresh portrait shot without scanning again. Paste it into the same Paint document from the live banner. Then try a shot with the PC offline and a send interrupted in progress. After each retry, check that the phone kept the shot until confirmation, that Photos stayed unchanged and that Windows received it once. Add the iOS version, Windows build and result to the acceptance report.
+
+The first commits archive the designs and working build as they stood when this journal opened. The Share menu and switching computers are planned for M2.
