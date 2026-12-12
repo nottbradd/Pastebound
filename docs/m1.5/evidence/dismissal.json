@@ -1,0 +1,20 @@
+{
+  "mode": "custom",
+  "heldSeconds": 8.45,
+  "ordered": [
+    "Cove.png",
+    "Reef.png"
+  ],
+  "feedbackSeconds": 1.83,
+  "collisionNames": [
+    "Cove.png",
+    "Cove (2).png"
+  ],
+  "originalSha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "bothByteIdentical": true,
+  "fullPathsShown": true,
+  "blockedPicturesRetry": true,
+  "foregroundStable": true,
+  "replayedReceiptAlertCount": 0,
+  "timeoutAfterSettlingSeconds": 8.09
+}

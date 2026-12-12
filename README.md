@@ -2,22 +2,24 @@
 
 Take a photo on your iPhone, click **Copy image** on Windows, and press **Ctrl+V** in the app you were using. **Save to Pictures** keeps the received file instead. Simply receiving a photo does neither.
 
-**M1 status · Three Windows checks passed.** Pairing and retry on a physical iPhone 11 are still open. See the [acceptance report](docs/specs/local-photo-transfer/acceptance.md) for the test conditions.
+**M1.5 · Oxblood & Opal** brings the Viewfinder and a custom Windows popup to the paired Safari workflow. The Windows build passed its desktop checks. The iPhone 11 has sent a photo on M1. The [M1.5 phone checks](docs/m1.5/acceptance.md#remaining-device-checks) are still open.
 
-The [development journal](docs/journey.md) follows Pastebound from the first phone mockup through the oxblood identity and the Windows build. It includes the original logo studies, motion reference and test evidence. This private repository keeps the source and build instructions. To make the Windows ZIP from a checkout, follow [Build and verify](#build-and-verify).
+[Development journal](docs/journey.md) · [Popup recording](docs/m1.5/evidence/Popup-motion.mp4) · [Windows upgrade guide](docs/windows-start.md) · [Build and verify](#build-and-verify)
+
+This private archive contains the source, design studies and selected test evidence. Keep the Windows packages and personal photos on the local machine.
 
 ## Start the receiver
 
-1. Extract `Pastebound-M1-win-x64.zip` into a folder you intend to keep and open **Pastebound.exe**. The build is unsigned and self-contained for Windows x64. No separate .NET installation is needed.
+1. Extract `Pastebound-M1.5-win-x64.zip` in a separate folder. If upgrading, [quit M1 from the tray](docs/windows-start.md) before launching **Pastebound.exe** and reuse your paired Safari address. The build is unsigned and self-contained for Windows x64. New pairings follow the steps below.
 2. Connect both devices to the same trusted home LAN. The PC can use Ethernet. In the receiver, select **Pair iPhone**. Allow Pastebound through Windows Firewall on your trusted private network if Windows asks. Pastebound makes no firewall or network-profile changes.
 3. Follow [the iPhone setup](docs/iPhone.md). In the ZIP, open **iPhone.md**. The first tab establishes trust in this particular PC. The second pairs the phone. Once paired, both survive a receiver restart at the same address.
 4. Close the window and leave the receiver running. On the phone, take a photo and choose **Send photo**. Click either action on the Windows notification. Click the tray icon, or right-click it and choose **Recent photos**, to recover a missed photo. Use **Quit Pastebound** to stop listening.
 
-Saved files go into **Pictures → Pastebound** in your Windows account. A second save of the same name gets a suffix such as ` (2)`. The Windows status line shows the full saved path. If banners are silenced, use Notification Center or Recent photos. Expand a collapsed Windows notification to see its actions.
+Saved files go into **Pictures → Pastebound** in your Windows account. A second save of the same name gets a suffix such as ` (2)`. The Windows status line shows the full saved path. Use Recent photos for missed or silenced arrivals. The tray’s Notifications menu switches between the custom popup, Windows notification and Recent photos only. It also controls thumbnail privacy and motion.
 
 ## What runs on the phone
 
-The receiver serves the M1 camera sender to Safari over local HTTPS. There is also a two-action Shortcuts launcher. The phone requests the rear camera, keeps a captured JPEG in local browser storage until it gets a matching receipt, and never writes to Photos. Retake offers Undo until you capture the replacement. Keep the Safari data for this address and return to the same browser if a transfer is interrupted. A signed native app, iOS Share extension and computer switching are outside this build.
+The receiver serves the Viewfinder to Safari over local HTTPS. There is also a two-action Shortcuts launcher. The phone requests the rear camera, keeps a captured JPEG in local browser storage until it gets a matching receipt, and never writes to Photos. Retake offers Undo until you capture the replacement. Keep the Safari data for this address and return to the same browser if a transfer is interrupted. A signed native app, iOS Share extension and computer switching are outside this build.
 
 ## Local data and network
 
@@ -35,6 +37,8 @@ If scanning cannot connect, wake the PC, use the home Wi-Fi rather than cellular
 If Safari reports a certificate error, stop and complete the fingerprint and trust steps in the iPhone guide. If the camera is blocked, allow Camera for this website in Safari and choose **Try camera again**. If sending fails, keep the shot and choose **Retry send** after reconnecting. Dismissing a Windows notification leaves the received item in Recent photos.
 
 ## Build and verify
+
+See the [Oxblood & Opal handoff](docs/design/opal/Pastebound-Oxblood-Opal.md), [M1.5 verification and recording](docs/m1.5/acceptance.md) and [journal entry](docs/m1.5/journal.md). The M1 results below describe the original rollback build.
 
 With a .NET 10 SDK on Windows, run `./scripts/build.ps1` in PowerShell. For a side-by-side test instance use `--profile <directory> --pictures <directory> --address 127.0.0.1 --port <port>`.
 

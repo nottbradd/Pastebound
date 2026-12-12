@@ -1,0 +1,32 @@
+{
+  "mode": "custom",
+  "camera": "virtual 512 x 576 via Edge",
+  "paintHwnd": 1837620,
+  "beforeSend": 1837620,
+  "afterArrival": 1837620,
+  "afterClick": 1837620,
+  "afterDismiss": 1837620,
+  "foregroundSamples": 115,
+  "uniqueForegroundWindows": 1,
+  "refocusCallsAfterStart": 0,
+  "popupCount": 1,
+  "windowsToastRecords": 0,
+  "beforeClickClipboardUnchanged": true,
+  "picturesCreated": false,
+  "clipboardChangeAfterClickMs": 9,
+  "actualCtrlVAndCtrlS": true,
+  "paintPixels": [
+    512,
+    576
+  ],
+  "meanAbsoluteRGBError": [
+    0.21534898546006945,
+    0.3491414388020833,
+    0.4321322970920139
+  ],
+  "windowsAnimations": true,
+  "clipboardFormats": [
+    "PNG",
+    "CF_DIB"
+  ]
+}

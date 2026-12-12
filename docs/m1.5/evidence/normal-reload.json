@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-12",
+  "environment": "Windows, isolated loopback profile, virtual camera, headless desktop Edge 158.0.4370.61",
+  "physicalIPhone": false,
+  "alertMode": "Recent photos only",
+  "sequence": "M1 camera capture, paired M1.5 launch, receiver offline, reload, reconnect and retry",
+  "versionsAfterOrdinaryNavigations": [
+    "M1",
+    "M1.5"
+  ],
+  "calledServiceWorkerUpdate": false,
+  "receiverIdentityPreserved": true,
+  "sameDraftAcrossUpgradeAndOfflineReload": true,
+  "receivedItems": 1,
+  "receiptIdAndPhotoHashMatched": true,
+  "draftClearedAfterReceipt": true,
+  "testPicturesStayedEmpty": true,
+  "requiredNewPairing": false
+}

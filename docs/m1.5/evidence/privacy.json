@@ -1,0 +1,9 @@
+{
+  "lock": "simulated WM_WTSSESSION_CHANGE delivered to disposable receiver only",
+  "openAlertHidden": true,
+  "duringLock": "Recent only",
+  "replayOnUnlock": false,
+  "nextReceipt": "popup",
+  "fullScreen": "Recent only",
+  "quiet": "Recent only"
+}

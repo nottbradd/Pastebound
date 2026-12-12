@@ -1,0 +1,16 @@
+{
+  "tray": "actual icon, latest on open",
+  "timeoutRecovered": "Headland.png",
+  "closeRecovered": "Reef.png",
+  "clickedPrint": "Sand.png",
+  "newerWhileOpen": "Tide.png",
+  "pinnedWhileBrowsing": true,
+  "keyboard": [
+    "Copy focus",
+    "Tab to Save",
+    "Right",
+    "Left",
+    "Ctrl+S",
+    "Escape"
+  ]
+}

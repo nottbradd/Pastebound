@@ -1,0 +1,9 @@
+{
+  "unpaired": 401,
+  "bytesBeforeKill": 4096,
+  "partialItemsAfterRestart": 0,
+  "stagingEmpty": true,
+  "retries": 2,
+  "receipts": 1,
+  "conflict": 409
+}

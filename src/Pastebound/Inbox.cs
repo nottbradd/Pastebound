@@ -70,13 +70,25 @@ internal sealed class Inbox
     private readonly string inbox, incoming, pictures;
     private readonly object commit=new();
     private readonly SemaphoreSlim slots=new(2);
+    private static readonly int[] RenameDelays={20,40,80,160,320,400};
+    private static bool Contended(Exception e)=>e is IOException or UnauthorizedAccessException &&
+        (e.HResult & 0xffff) is 5 or 32 or 33; // access denied, sharing violation or lock violation
     public event Action<Receipt>? Arrived;
     public Inbox(Options opts)
     {
         inbox=Path.Combine(opts.Home,"received"); incoming=Path.Combine(opts.Home,"incoming"); pictures=opts.Pictures;
         Directory.CreateDirectory(inbox); Directory.CreateDirectory(incoming);
-        foreach(string d in Directory.EnumerateDirectories(incoming,"stage-*"))
-            if(!File.GetAttributes(d).HasFlag(FileAttributes.ReparsePoint)) Directory.Delete(d,true);
+        foreach(string d in Directory.EnumerateDirectories(incoming,"stage-*"))DiscardStage(d);
+    }
+    private static void DiscardStage(string path)
+    {
+        try {
+            if(Directory.Exists(path) && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+                Directory.Delete(path,true);
+        } catch(Exception e) when(e is IOException or UnauthorizedAccessException) {
+            // A retained staging directory is private. Retry cleanup on the next launch.
+            // Cleanup must never turn a valid duplicate receipt into an HTTP 500.
+        }
     }
     public string Folder(Receipt r)=>Path.Combine(inbox,r.Key);
     public string Original(Receipt r)=>Path.Combine(Folder(r),"original."+r.Format);
@@ -86,8 +98,14 @@ internal sealed class Inbox
         string file=Path.Combine(inbox,key,"receipt.json"); return File.Exists(file)?Disk.Read<Receipt>(file):null;
     }
     public List<Receipt> Recent()=>Directory.EnumerateDirectories(inbox).Select(d=>Find(Path.GetFileName(d))).OfType<Receipt>().OrderByDescending(r=>r.Received).ToList();
-    public bool WasNotified(Receipt r)=>File.Exists(Path.Combine(Folder(r),"notified"));
-    public void Notified(Receipt r)=>Disk.Write(Path.Combine(Folder(r),"notified"),[]);
+    // Claim the existing M1 marker before any visual side effect. A crash can leave a
+    // missed popup recoverable in Recent photos, never a duplicate after restart.
+    public bool ClaimAlert(Receipt r)
+    {
+        var file=Path.Combine(Folder(r),"notified");
+        try{using var marker=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.Read);marker.Flush(true);return true;}
+        catch(IOException) when(File.Exists(file)){return false;}
+    }
     public async Task<Receipt> Accept(Peer peer,Guid id,string digest,string? name,Stream body,long? length,CancellationToken cancel)
     {
         if(length is > Photo.MaxBytes) throw new TransferError(413,"This photo exceeds the 24 MiB limit.");
@@ -122,12 +140,20 @@ internal sealed class Inbox
             }
             var receipt=new Receipt(key,id.ToString("D"),peer.Name,Photo.Name(name,format),format,bytes,digest,width,height,DateTimeOffset.UtcNow);
             File.Move(part,Path.Combine(stage,"original."+format)); Disk.JsonWrite(Path.Combine(stage,"receipt.json"),receipt);
-            lock(commit){
-                if(Existing() is {} old) return old;
-                Directory.Move(stage,Folder(receipt)); // One same-volume rename publishes bytes, thumbnail and receipt together.
+            for(int attempt=0;;attempt++){
+                // A Windows handle can briefly prevent a directory rename even after our streams close.
+                // Wait outside the lock, then re-check for a concurrent commit of this transfer ID.
+                lock(commit){
+                    if(Existing() is {} old) return old;
+                    try {
+                        Directory.Move(stage,Folder(receipt)); // Publish bytes, thumbnail and receipt together.
+                        break;
+                    } catch(Exception ex) when(attempt<RenameDelays.Length && Contended(ex)){ }
+                }
+                await Task.Delay(RenameDelays[attempt],cancel);
             }
             Arrived?.Invoke(receipt); return receipt;
-        } finally { try { if(Directory.Exists(stage)) Directory.Delete(stage,true); } finally { slots.Release(); } }
+        } finally { try { DiscardStage(stage); } finally { slots.Release(); } }
     }
     public string Save(Receipt r)
     {

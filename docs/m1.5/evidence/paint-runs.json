@@ -1,0 +1,75 @@
+{
+  "build": "4664f66848a44a5444eb000b01cbdab2306016e09aa9f14c00007d5ad617c350",
+  "case": "tests/opal_paste.py",
+  "source": "Four consecutive runs in the interactive Windows session, virtual Edge camera to Paint",
+  "runs": [
+    {
+      "windowsAnimations": false,
+      "paintHwnd": 4261534,
+      "foregroundSamples": 115,
+      "uniqueForegroundWindows": 1,
+      "beforeSend": 4261534,
+      "afterArrival": 4261534,
+      "afterClick": 4261534,
+      "afterDismiss": 4261534,
+      "clipboardChangeAfterClickMs": 7,
+      "refocusCallsAfterStart": 0,
+      "pastedAndSaved": [
+        512,
+        576
+      ],
+      "result": "Passed"
+    },
+    {
+      "windowsAnimations": true,
+      "paintHwnd": 8718264,
+      "foregroundSamples": 114,
+      "uniqueForegroundWindows": 1,
+      "beforeSend": 8718264,
+      "afterArrival": 8718264,
+      "afterClick": 8718264,
+      "afterDismiss": 8718264,
+      "clipboardChangeAfterClickMs": 7,
+      "refocusCallsAfterStart": 0,
+      "pastedAndSaved": [
+        512,
+        576
+      ],
+      "result": "Passed"
+    },
+    {
+      "windowsAnimations": false,
+      "paintHwnd": 4327890,
+      "foregroundSamples": 126,
+      "uniqueForegroundWindows": 1,
+      "beforeSend": 4327890,
+      "afterArrival": 4327890,
+      "afterClick": 4327890,
+      "afterDismiss": 4327890,
+      "clipboardChangeAfterClickMs": 7,
+      "refocusCallsAfterStart": 0,
+      "pastedAndSaved": [
+        512,
+        576
+      ],
+      "result": "Passed"
+    },
+    {
+      "windowsAnimations": true,
+      "paintHwnd": 1247750,
+      "foregroundSamples": 230,
+      "uniqueForegroundWindows": 1,
+      "beforeSend": 1247750,
+      "afterArrival": 1247750,
+      "afterClick": 1247750,
+      "afterDismiss": 1247750,
+      "clipboardChangeAfterClickMs": 7,
+      "refocusCallsAfterStart": 0,
+      "pastedAndSaved": [
+        512,
+        576
+      ],
+      "result": "Passed"
+    }
+  ]
+}

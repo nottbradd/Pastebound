@@ -1,0 +1,62 @@
+{
+  "Heading": {
+    "foreground": "#321621",
+    "background": "#F5E2E4",
+    "ratio": 13.27,
+    "minimum": 4.5
+  },
+  "Details": {
+    "foreground": "#724A54",
+    "background": "#F5E2E4",
+    "ratio": 5.98,
+    "minimum": 4.5
+  },
+  "Identity and focus": {
+    "foreground": "#681F2C",
+    "background": "#F5E2E4",
+    "ratio": 9.27,
+    "minimum": 4.5
+  },
+  "Copy": {
+    "foreground": "#FFFDFB",
+    "background": "#681F2C",
+    "ratio": 11.36,
+    "minimum": 4.5
+  },
+  "Copy on hover": {
+    "foreground": "#FFFDFB",
+    "background": "#802C3D",
+    "ratio": 8.82,
+    "minimum": 4.5
+  },
+  "Save outline": {
+    "foreground": "#9D6872",
+    "background": "#F5E2E4",
+    "ratio": 3.63,
+    "minimum": 3
+  },
+  "Shutter label": {
+    "foreground": "#FFFDFB",
+    "background": "#421420",
+    "ratio": 15.3,
+    "minimum": 4.5
+  },
+  "Viewfinder status": {
+    "foreground": "#EDC8BF",
+    "background": "#421420",
+    "ratio": 10.07,
+    "minimum": 4.5
+  },
+  "Shutter rim": {
+    "foreground": "#FF9B92",
+    "background": "#421420",
+    "ratio": 7.66,
+    "minimum": 3
+  },
+  "Connection": {
+    "foreground": "#EDC8BF",
+    "background": "#120E11",
+    "ratio": 12.42,
+    "minimum": 4.5
+  }
+}

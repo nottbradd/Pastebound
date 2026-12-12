@@ -44,8 +44,32 @@ A separate [package check](specs/local-photo-transfer/evidence/archive-review.js
 
 The executable from that ZIP was launched on the same Windows PC with a fresh profile, an empty test Pictures folder and a loopback connection. A test client paired from the two QR codes, sent the [public PNG fixture](../tests/fixtures/README.md), restarted the receiver and resent the same photo with the same transfer ID. Both receipts matched. Windows kept one byte-identical original, left no partial transfer and made no change to the clipboard or test Pictures folder. This run covered a receiver restart on Windows. A clean Windows VM and a physical iPhone were outside this check.
 
-### What goes in the next entry
+### The original M1 phone checklist
 
 Follow the [phone checklist](iPhone.md#physical-iphone-11-check) to pair the physical iPhone 11, restart the Windows receiver and send a fresh portrait shot without scanning again. Paste it into the same Paint document from the live banner. Then try a shot with the PC offline and a send interrupted in progress. After each retry, check that the phone kept the shot until confirmation, that Photos stayed unchanged and that Windows received it once. Add the iOS version, Windows build and result to the acceptance report.
 
 The first commits archive the designs and working build as they stood when this journal opened. The Share menu and switching computers are planned for M2.
+
+## 12 December 2026 · Oxblood & Opal
+
+A real iPhone 11 took the photo. The PC showed an alert, and the JPEG appeared in Recent photos. That was the first report from the phone on M1. It also made the next design problem obvious. The system banner looked much like every other Windows alert.
+
+### A photo lands on the desktop
+
+The [design study](design/opal/Pastebound-Oxblood-Opal.md) kept the oxblood Viewfinder and borrowed Opal’s pearl surface for Windows. A small print settles onto an oxblood backing. The two buttons stay still so the pointer can aim at **Copy image** as soon as the photo appears. Click the print to see the stack in [Recent photos](m1.5/evidence/recent.png).
+
+![M1.5 custom Windows popup with a coffee photo and the actions Copy image and Save to Pictures](m1.5/evidence/popup.png)
+
+[Watch the Windows popup](m1.5/evidence/Popup-motion.mp4) · [See the reduced-motion version](m1.5/evidence/Popup-reduced.mp4) · [Compare the original motion study](design/opal/Pastebound-Oxblood-Opal.gif)
+
+The clips show the actual Windows receiver with a virtual camera as the source. The fastest part of the interaction exposed a bug. An immediate **Ctrl+V** could leave Paint blank. The receiver now prepares both clipboard formats before opening the clipboard. Across the final two runs, Paint kept focus for all 229 samples. The clipboard changed 9 ms and 8 ms after the click. [Implementation notes](m1.5/journal.md) · [Verification report](m1.5/acceptance.md)
+
+### One reload made a difference
+
+We checked the [packages and test logs](m1.5/evidence/archive-check.json), then ran a [separate upgrade test](m1.5/evidence/normal-reload.json) with an isolated Windows profile, a virtual camera and desktop Edge. We took a photo in M1 and switched to the packaged M1.5 receiver with that photo still unsent. Opening the same address showed the cached M1 controls. One ordinary reload brought up M1.5 with the same photo and pairing. The test never requested a service worker update.
+
+We then stopped the receiver, tried sending, and reloaded offline. The draft survived. After restart, a single retry produced one matching receipt. The draft cleared and the test Pictures folder stayed empty. Alerts were disabled for this run.
+
+### Next on the iPhone 11
+
+Check the [upgrade in regular Safari](windows-start.md) with the existing pairing. Try the popup over Paint with a portrait photo, save twice from Recent photos, then check an offline draft and a send interrupted in progress. The M1 phone result and the Edge upgrade test leave these M1.5 phone checks open. Physical lock and multi-display checks are also pending.

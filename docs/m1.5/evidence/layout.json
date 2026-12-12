@@ -1,0 +1,52 @@
+{
+  "camera": "virtual Edge",
+  "endedDisabledShutter": true,
+  "reacquired": true,
+  "noAutomaticReceipt": true,
+  "keyboardRetakeUndoSend": true,
+  "viewports": [
+    {
+      "width": 320,
+      "doc": 320,
+      "touch": true,
+      "separate": true
+    },
+    {
+      "width": 350,
+      "doc": 350,
+      "touch": true,
+      "separate": true
+    },
+    {
+      "width": 375,
+      "doc": 375,
+      "touch": true,
+      "separate": true
+    },
+    {
+      "width": 414,
+      "doc": 414,
+      "touch": true,
+      "separate": true
+    },
+    {
+      "width": 844,
+      "doc": 844,
+      "touch": true,
+      "separate": true
+    },
+    {
+      "width": 1440,
+      "doc": 1440,
+      "touch": true,
+      "separate": true
+    }
+  ],
+  "text200": {
+    "width": 375,
+    "doc": 375,
+    "touch": true,
+    "separate": true
+  },
+  "reducedMotionAnimationCalls": 0
+}

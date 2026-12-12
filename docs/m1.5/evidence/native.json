@@ -1,0 +1,12 @@
+{
+  "mode": "Windows",
+  "traySelectionPersisted": true,
+  "custom": 0,
+  "nativeRecords": 1,
+  "buttons": [
+    "Copy image",
+    "Save to Pictures"
+  ],
+  "retry": "same single notification",
+  "switchToPopup": "no replay"
+}

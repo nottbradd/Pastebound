@@ -1,0 +1,138 @@
+<Window x:Class="Pastebound.OpalWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Pastebound" FontFamily="Segoe UI" Foreground="#321621" WindowStyle="None"
+ Background="Transparent" AllowsTransparency="True" ResizeMode="NoResize"
+ ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual"
+ UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+ KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="KeyPressed">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Oxblood" Color="#681F2C"/>
+  <SolidColorBrush x:Key="Label" Color="#724A54"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Oxblood}"/>
+   <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid>
+       <Border x:Name="Plate" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+       <Border x:Name="Tint" CornerRadius="10" Background="#11681F2C" Opacity="0"/>
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" Margin="{TemplateBinding Padding}"/>
+       <Border x:Name="FocusRing" Margin="-3" BorderBrush="{DynamicResource Oxblood}" BorderThickness="2" CornerRadius="13" Opacity="0"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tint" Property="Opacity" Value="1"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tint" Property="Background" Value="#33681F2C"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Opacity" Value="1"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow"/><Setter Property="Opacity" Value=".57"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="#FFFDFB"/><Setter Property="Background" Value="{StaticResource Oxblood}"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#802C3D"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#511622"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style TargetType="Path">
+   <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+   <Setter Property="StrokeThickness" Value="1.5"/><Setter Property="StrokeStartLineCap" Value="Round"/>
+   <Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+   <Setter Property="Stretch" Value="Uniform"/><Setter Property="Width" Value="15"/><Setter Property="Height" Value="15"/>
+  </Style>
+ </Window.Resources>
+ <Grid x:Name="Root">
+  <Grid x:Name="Surface" Margin="16" Width="354" Height="218" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+   <Grid.LayoutTransform><ScaleTransform x:Name="TextZoom"/></Grid.LayoutTransform>
+   <Grid.RenderTransform><TranslateTransform x:Name="Lift"/></Grid.RenderTransform>
+   <Border x:Name="Pearl" CornerRadius="20" BorderThickness="1" BorderBrush="#CAFFFFFF">
+    <Border.Effect><DropShadowEffect Color="#3E0C1D" BlurRadius="19" ShadowDepth="5" Opacity=".27" Direction="270"/></Border.Effect>
+    <Border.Background>
+     <LinearGradientBrush StartPoint="0.15,0.02" EndPoint="0.87,1">
+      <GradientStop Color="#FFFDFB" Offset="0"/><GradientStop Color="#FEF7F4" Offset=".32"/>
+      <GradientStop Color="#F5E2E4" Offset=".76"/><GradientStop Color="#F9ECEB" Offset="1"/>
+     </LinearGradientBrush>
+    </Border.Background>
+   </Border>
+   <Border CornerRadius="20" x:Name="Lustre" IsHitTestVisible="False">
+    <Border.Background><RadialGradientBrush Center=".17,.61" GradientOrigin=".17,.61" RadiusX=".59" RadiusY=".64">
+     <GradientStop Color="#66E9A9BB" Offset="0"/><GradientStop Color="#35F9C7C4" Offset=".6"/><GradientStop Color="#00FFFDFB" Offset="1"/>
+    </RadialGradientBrush></Border.Background>
+   </Border>
+   <Border CornerRadius="20" BorderThickness="1" BorderBrush="#22681F2C" IsHitTestVisible="False"/>
+   <Border x:Name="Sweep" CornerRadius="19" BorderThickness="1.6" IsHitTestVisible="False" Opacity="0" Margin="1">
+    <Border.BorderBrush><LinearGradientBrush StartPoint="0,0" EndPoint="1,.2">
+     <LinearGradientBrush.RelativeTransform><TranslateTransform x:Name="Shine"/></LinearGradientBrush.RelativeTransform>
+     <GradientStop Color="#00FFFFFF" Offset=".16"/><GradientStop Color="#FFFFFFFF" Offset=".48"/><GradientStop Color="#00FFFFFF" Offset=".76"/>
+    </LinearGradientBrush></Border.BorderBrush>
+   </Border>
+   <Grid x:Name="Header" Height="36" Margin="16,7,9,0" VerticalAlignment="Top">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+    <Image x:Name="Mark" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
+    <TextBlock x:Name="Wordmark" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Text="Pastebound" Foreground="{StaticResource Oxblood}" FontSize="15" FontWeight="Bold"/>
+    <TextBlock x:Name="When" Grid.Column="2" FontSize="12" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+    <Button x:Name="CloseButton" Grid.Column="3" AutomationProperties.Name="Close" AutomationProperties.AutomationId="Close" TabIndex="5" Click="DismissClick">
+      <Path Data="M3,3 L13,13 M3,13 L13,3" Width="11" Height="11"/>
+    </Button>
+   </Grid>
+   <Grid x:Name="Body" Margin="16,45,16,70">
+    <Button x:Name="Previous" AutomationProperties.Name="Previous photo" AutomationProperties.HelpText="Left arrow" TabIndex="1" Width="44" Height="52" HorizontalAlignment="Left" Click="PreviousClick"><Path Width="8" Height="14" Data="M9 1 L2 8 9 15"/></Button>
+    <Button x:Name="Next" AutomationProperties.Name="Next photo" AutomationProperties.HelpText="Right arrow" TabIndex="2" Width="44" Height="52" HorizontalAlignment="Right" Click="NextClick"><Path Width="8" Height="14" Data="M2 1 L9 8 2 15"/></Button>
+    <Grid x:Name="PrintHolder" HorizontalAlignment="Left" VerticalAlignment="Center" Width="90" Height="92">
+      <Button x:Name="PrintButton" AutomationProperties.Name="Open this photo in Recent photos" TabIndex="0" Click="PrintClick" Focusable="False"/>
+      <Grid x:Name="Print" Width="76" Height="70" IsHitTestVisible="False" RenderTransformOrigin=".5,.5">
+       <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="PrintScale"/><TranslateTransform x:Name="PrintShift"/></TransformGroup></Grid.RenderTransform>
+       <Border x:Name="Foil" CornerRadius="9" BorderBrush="#FAFFF9F0" BorderThickness="1" RenderTransformOrigin=".5,.5">
+        <Border.RenderTransform><TransformGroup><RotateTransform x:Name="FoilAngle" Angle="-13"/><TranslateTransform x:Name="FoilOffset" X="-6"/></TransformGroup></Border.RenderTransform>
+        <Border.Effect><DropShadowEffect Color="#692632" ShadowDepth="3" BlurRadius="10" Opacity=".24"/></Border.Effect>
+        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.8">
+         <GradientStop Color="#FFF1DA" Offset="0"/><GradientStop Color="#E9ACAC" Offset=".34"/><GradientStop Color="#F7E3DD" Offset=".60"/><GradientStop Color="#CD8596" Offset="1"/>
+        </LinearGradientBrush></Border.Background>
+       </Border>
+       <Border x:Name="Wine" CornerRadius="9" RenderTransformOrigin=".5,.5" BorderBrush="#45FFFFFF" BorderThickness=".9">
+        <Border.RenderTransform><TransformGroup><RotateTransform x:Name="WineAngle" Angle="10"/><TranslateTransform x:Name="WineOffset" X="6"/></TransformGroup></Border.RenderTransform>
+        <Border.Effect><DropShadowEffect Color="#501421" ShadowDepth="3" BlurRadius="9" Opacity=".22"/></Border.Effect>
+        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".95,1">
+         <GradientStop Color="#481023" Offset=".02"/><GradientStop Color="#C46C76" Offset=".47"/><GradientStop Color="#681F2C" Offset=".99"/>
+        </LinearGradientBrush></Border.Background>
+       </Border>
+       <Border x:Name="Front" Background="White" CornerRadius="9" Padding="3.3" RenderTransformOrigin=".5,.5">
+        <Border.Effect><DropShadowEffect Color="#52111E" ShadowDepth="4" BlurRadius="12" Opacity=".32" Direction="268"/></Border.Effect>
+        <Border.RenderTransform><RotateTransform x:Name="FrontAngle" Angle="-3"/></Border.RenderTransform>
+        <Grid>
+         <Border x:Name="PhotoFace" CornerRadius="6" RenderOptions.BitmapScalingMode="HighQuality"/>
+         <Path x:Name="PrivacyGlyph" Visibility="Collapsed" Width="28" Height="26" Stroke="#681F2C" Data="M2,4 H26 V23 H2 Z M2,20 L10,12 16,17 21,12 26,17 M7,8 A1,1 0 1 1 7,10 A1,1 0 1 1 7,8"/>
+        </Grid>
+       </Border>
+      </Grid>
+    </Grid>
+    <StackPanel x:Name="Details" Margin="106,0,0,0" VerticalAlignment="Center">
+     <TextBlock x:Name="Heading" AutomationProperties.AutomationId="Sender" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="Detail" AutomationProperties.AutomationId="Detail" AutomationProperties.LiveSetting="Polite" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="{StaticResource Label}"/>
+    </StackPanel>
+   </Grid>
+   <Grid x:Name="Actions" Height="44" Margin="16,0,16,16" VerticalAlignment="Bottom">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="144*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="170*"/></Grid.ColumnDefinitions>
+    <Button x:Name="CopyButton" TabIndex="3" AutomationProperties.AutomationId="Copy" AutomationProperties.Name="Copy image" Style="{StaticResource Primary}" Click="CopyClick">
+     <StackPanel Orientation="Horizontal"><Path x:Name="CopyGlyph" Margin="0,0,8,0" Data="M5,10 H3 Q1,10 1,8 V3 Q1,1 3,1 H9 Q11,1 11,3 V4 M7,6 H14 Q16,6 16,8 V14 Q16,16 14,16 H7 Q5,16 5,14 V8 Q5,6 7,6 Z"/><TextBlock x:Name="CopyLabel" Text="Copy image"/></StackPanel>
+    </Button>
+    <Button x:Name="SaveButton" Grid.Column="2" TabIndex="4" AutomationProperties.AutomationId="Save" AutomationProperties.Name="Save to Pictures" Background="#E6FFFDFB" BorderBrush="#9D6872" Click="SaveClick">
+     <StackPanel Orientation="Horizontal"><Path x:Name="SaveGlyph" Margin="0,0,8,0" Data="M8,1 V11 M4,7 L8,11 12,7 M1,11 V15 H15 V11"/><TextBlock x:Name="SaveLabel" Text="Save to Pictures"/></StackPanel>
+    </Button>
+   </Grid>
+   <StackPanel x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" Margin="22,36,22,5">
+    <TextBlock FontSize="20" FontWeight="SemiBold" Text="Ready for a photo"/>
+    <TextBlock x:Name="EmptyHelp" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,18" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Label}"/>
+    <Button x:Name="PairButton" AutomationProperties.Name="Pair iPhone…" Height="44" Content="Pair iPhone…" Click="PairClick" Style="{StaticResource Primary}"/>
+   </StackPanel>
+   <Border x:Name="Mini" HorizontalAlignment="Left" VerticalAlignment="Top" Width="35" Height="40" BorderBrush="White" BorderThickness="2" CornerRadius="5" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin=".5,.5">
+    <Border.RenderTransform><TransformGroup><ScaleTransform x:Name="MiniScale"/><RotateTransform x:Name="MiniAngle"/><TranslateTransform x:Name="MiniMove"/></TransformGroup></Border.RenderTransform>
+   </Border>
+  </Grid>
+ </Grid>
+</Window>

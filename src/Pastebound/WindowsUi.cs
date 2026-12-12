@@ -16,66 +16,6 @@ internal static class Ui
         b.Click+=(_,_)=>act(); return b;
     }
 }
-internal sealed class RecentForm : Form
-{
-    private readonly ListView list=new(){View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false,Dock=DockStyle.Fill,AccessibleName="Received photos"};
-    private readonly ImageList images=new(){ImageSize=new Size(48,48),ColorDepth=ColorDepth.Depth32Bit};
-    private readonly Label empty=Ui.Label("Your next photo will appear here. Choose Pair iPhone to connect your phone.",11);
-    private readonly Label status=Ui.Label("");
-    private readonly Button copy,save;
-    private readonly Inbox inbox;
-    private readonly Action<string,Receipt> act;
-    public bool Quitting;
-    public RecentForm(Inbox inbox,Action openPair,Action<string,Receipt> act,Icon icon)
-    {
-        this.inbox=inbox;this.act=act;
-        Text="Pastebound"; Icon=icon; Font=new Font("Segoe UI",10); BackColor=Ui.Paper; ForeColor=Ui.Ink;
-        AutoScaleMode=AutoScaleMode.Dpi; StartPosition=FormStartPosition.CenterScreen; ClientSize=new(600,438); MinimumSize=new(450,340);
-        var layout=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(22,18,22,16),ColumnCount=1,RowCount=5};
-        foreach(var style in new[]{new RowStyle(SizeType.AutoSize),new RowStyle(SizeType.AutoSize),new RowStyle(SizeType.Percent,100),new RowStyle(SizeType.AutoSize),new RowStyle(SizeType.AutoSize)})layout.RowStyles.Add(style);
-        var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,AutoSize=true};
-        header.ColumnStyles.Add(new(SizeType.Percent,100));header.ColumnStyles.Add(new(SizeType.AutoSize));
-        header.Controls.Add(Ui.Label("Recent photos",21,true),0,0);header.Controls.Add(Ui.Button("&Pair iPhone…",openPair),1,0);layout.Controls.Add(header,0,0);
-        layout.Controls.Add(Ui.Label("Close this window to keep receiving in the system tray."),0,1);
-        var area=new Panel{Dock=DockStyle.Fill,Padding=new Padding(0,7,0,9)};
-        list.SmallImageList=images;list.Columns.Add("Photo",300);list.Columns.Add("Received",173);list.BackColor=SystemColors.Window;
-        list.SelectedIndexChanged+=(_,_)=>Buttons(); list.Resize+=(_,_)=>list.Columns[0].Width=Math.Max(120,list.ClientSize.Width-list.Columns[1].Width-8);
-        empty.AutoSize=false;empty.Dock=DockStyle.Fill;empty.TextAlign=ContentAlignment.MiddleCenter;
-        area.Controls.Add(list);area.Controls.Add(empty);layout.Controls.Add(area,0,2);
-        var bar=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,WrapContents=true,Margin=Padding.Empty};
-        copy=Ui.Button("&Copy image",()=>Selected("copy"),true); save=Ui.Button("&Save to Pictures",()=>Selected("save"));
-        bar.Controls.AddRange([copy,save]);layout.Controls.Add(bar,0,3);
-        status.AccessibleRole=AccessibleRole.StatusBar;status.AutoEllipsis=false;status.MaximumSize=new(540,0);layout.Controls.Add(status,0,4);
-        Controls.Add(layout);
-        Resize+=(_,_)=>status.MaximumSize=new(Math.Max(220,ClientSize.Width-60),0);
-        FormClosing+=(_,e)=>{if(!Quitting && e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing or CloseReason.None){e.Cancel=true;Hide();}};
-        KeyPreview=true; KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Escape){Hide();e.Handled=true;}};
-        Reload();
-    }
-    public void Status(string msg){status.Text=msg;status.AccessibilityNotifyClientsSafe();}
-    public void Reload()
-    {
-        string? previous=list.SelectedItems.Count>0?list.SelectedItems[0].Name:null;
-        list.BeginUpdate();list.Items.Clear();images.Images.Clear();
-        foreach(var r in inbox.Recent()){
-            using var img=Image.FromFile(inbox.Thumb(r));using var tile=new Bitmap(48,48);
-            using(var g=Graphics.FromImage(tile)){g.Clear(SystemColors.Window);float s=Math.Min(48f/img.Width,48f/img.Height);float w=img.Width*s,h=img.Height*s;g.DrawImage(img,(48-w)/2,(48-h)/2,w,h);}
-            images.Images.Add(r.Key,(Image)tile.Clone());
-            var li=new ListViewItem(r.FileName,r.Key){Tag=r,Name=r.Key};li.SubItems.Add(r.Received.LocalDateTime.ToString("g"));list.Items.Add(li);
-        }
-        list.EndUpdate(); empty.Visible=list.Items.Count==0;list.Visible=!empty.Visible;
-        if(list.Items.Count>0)(previous!=null && list.Items.ContainsKey(previous)?list.Items[previous]!:list.Items[0]).Selected=true;
-        Buttons();
-    }
-    private void Buttons(){copy.Enabled=save.Enabled=list.SelectedItems.Count>0;}
-    private void Selected(string verb){if(list.SelectedItems.Count>0 && list.SelectedItems[0].Tag is Receipt r)act(verb,r);}
-    public void Open(){Reload();Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
-}
-internal static class AccessibleFeedback
-{
-    public static void AccessibilityNotifyClientsSafe(this Label label){if(label.IsHandleCreated)label.AccessibilityObject.RaiseAutomationNotification(
-        System.Windows.Forms.Automation.AutomationNotificationKind.ActionCompleted,System.Windows.Forms.Automation.AutomationNotificationProcessing.MostRecent,label.Text);}
-}
 internal sealed class PairForm : Form
 {
     private readonly Options options;

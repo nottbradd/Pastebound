@@ -1,0 +1,17 @@
+{
+  "sequence": [
+    "M1",
+    "M1.5",
+    "M1",
+    "M1.5"
+  ],
+  "testProfile": true,
+  "cookieAcceptedEveryBoot": true,
+  "sameTLSKey": true,
+  "m1OriginalIntact": true,
+  "oldDraftIdPreserved": true,
+  "offlineReload": true,
+  "droppedAcknowledgmentAfterCommit": true,
+  "newReceiptsAfterRetry": 1,
+  "replayedBanners": 0
+}

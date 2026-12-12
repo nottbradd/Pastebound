@@ -7,3 +7,5 @@ requests
 zxing-cpp
 winrt-Windows.UI.Notifications
 winrt-Windows.Foundation
+mss
+imageio-ffmpeg

@@ -1,0 +1,22 @@
+{
+  "mode": "custom",
+  "textPercent": 200,
+  "reduceMotion": true,
+  "hideThumbnails": true,
+  "window": [
+    1180,
+    564,
+    1920,
+    1032
+  ],
+  "workArea": [
+    0,
+    0,
+    1920,
+    1032
+  ],
+  "fullNameExposed": true,
+  "dpi": 96,
+  "monitors": 1,
+  "keyboardFocus": "Copy image"
+}

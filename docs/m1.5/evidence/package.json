@@ -1,0 +1,17 @@
+{
+  "candidate": {
+    "Pastebound.exe": "8e069a943ea5e759b269acfeb491cfab2b84214717eea56a6acd47e71eac41ac",
+    "Pastebound-M1.5-win-x64.zip": "4c55b489be46206b70669aa098b3a1e3cae4438b652a962eed3c255eeb3c741b"
+  },
+  "archiveCRC": "ok",
+  "files": [
+    "Pastebound.exe",
+    "README.md",
+    "iPhone.md",
+    "native-shortcuts.md",
+    "THIRD-PARTY-NOTICES.txt"
+  ],
+  "extractedExecutable": "paired, restarted, received and saved original",
+  "rollbackZip": "686430a4b8cec15ff2475f5aa5333db0531577d7e8e078563d5ea4a36233a646",
+  "rollbackExe": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919"
+}

@@ -22,6 +22,9 @@ def app_window(pid,title):
 def children(hwnd):
     handles=[];win32gui.EnumChildWindows(hwnd,lambda h,_:handles.append(h),None);return handles
 def press(hwnd,label):
+    if win32gui.GetClassName(hwnd).startswith('HwndWrapper'):
+        UI.window(handle=hwnd).child_window(title=label,control_type='Button').invoke()
+        return
     btn=next(h for h in children(hwnd) if '.BUTTON.' in win32gui.GetClassName(h).upper() and win32gui.GetWindowText(h).replace('&','')==label)
     win32gui.SendMessage(btn,0xF5,0,0)
 def painted(hwnd):
@@ -147,7 +150,7 @@ def clear_test_notices(home):
                  WHERE n.[Group]='photos' AND h.PrimaryId=? AND (replace(CAST(n.Payload AS TEXT),char(92),'/') LIKE '%/Temp/PasteboundQA-%' OR replace(CAST(n.Payload AS TEXT),char(92),'/') LIKE '%/Temp/PbDebug-%')""",(app,)).fetchall()
     from winrt.windows.ui.notifications import ToastNotificationManager
     for tag,group,app_id in rows:
-        ToastNotificationManager.history.remove(tag,group,app_id)
+        ToastNotificationManager.history.remove_grouped_tag_with_id(tag,group,app_id)
     for _ in range(24):
         h=win32gui.FindWindow('Windows.UI.Core.CoreWindow','New notification')
         if not h:break
