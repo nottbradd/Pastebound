@@ -1,0 +1,9 @@
+{
+  "queued": 12,
+  "delayMs": 25,
+  "inputBytes": 710123,
+  "cpuMs": 562.5,
+  "peakWorkingSet": 117719040,
+  "gdiEnd": 3,
+  "handlesEnd": 588
+}

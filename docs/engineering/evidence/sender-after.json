@@ -1,0 +1,13 @@
+{
+  "engine": "Headless Microsoft Edge 159.0.4402.55",
+  "physicalPhone": false,
+  "offline reload retains transfer": "Passed",
+  "mismatched receipt refused": "Passed",
+  "lost reply retains ID after commit": "Passed",
+  "single acknowledgement after retry": "Passed",
+  "only static assets cached": "Passed",
+  "newer local draft survives acknowledgement": "Passed",
+  "no stale retry after acknowledged ID changes": "Passed",
+  "already removed draft not resent": "Passed",
+  "authenticated name refreshed": "Passed"
+}

@@ -1,0 +1,67 @@
+{
+  "isolated": {
+    "aliasRejected": true,
+    "credentialDamageCases": 4,
+    "restored": true,
+    "unrelatedStageUntouched": true,
+    "result": "Passed"
+  },
+  "move": {
+    "systemError": "0x80070020",
+    "exception": "IOException",
+    "afterRelease": "renamed",
+    "result": "Passed"
+  },
+  "bad_save": {
+    "refusedDamaged": true,
+    "publishedOnlyGood": true,
+    "result": "Passed"
+  },
+  "formats": {
+    "L-JPEG": 200,
+    "CMYK-JPEG": 200,
+    "P-PNG": 200,
+    "1-PNG": 200,
+    "L-PNG": 200,
+    "LA-PNG": 200,
+    "RGBA-PNG": 200,
+    "alphaRange": [
+      1,
+      254
+    ],
+    "result": "Passed"
+  },
+  "png_metadata": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "result": "Passed"
+  },
+  "jpeg_pixels": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "result": "Passed"
+  },
+  "png_variants": {
+    "little-endian": true,
+    "offset": true,
+    "count": true,
+    "invalid": true,
+    "empty": true,
+    "oversize": true,
+    "after-IDAT": true,
+    "bad-crc-forces-upright": true,
+    "result": "Passed"
+  }
+}

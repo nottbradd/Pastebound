@@ -34,7 +34,7 @@ internal sealed class PasteTarget : IDisposable
             "ApplicationManager_DesktopShellWindow" or "TopLevelWindowForOverflowXamlIsland" or "ControlCenterWindow")return true;
         if(name.ToString()!="Windows.UI.Core.CoreWindow")return false;
         try{using var p=Process.GetProcessById((int)pid);return p.ProcessName is "ShellExperienceHost" or "ShellHost" or "StartMenuExperienceHost";}
-        catch(ArgumentException){return false;}
+        catch(Exception e) when(e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception){return false;}
     }
     private void Observe(nint h){
         if(h==0)return;

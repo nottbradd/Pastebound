@@ -36,7 +36,11 @@ internal sealed class LocalServer(Options options, Identity identity, Pairing pa
         app.Run(Handle);
         await app.StartAsync();
     }
-    public async Task Stop() { if(app!=null){ using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(4)); await app.StopAsync(deadline.Token); await app.DisposeAsync(); } }
+    public async Task Stop() {
+        if(app==null)return;
+        using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        try {await app.StopAsync(deadline.Token);} finally {await app.DisposeAsync();}
+    }
     private async Task Handle(HttpContext c)
     {
         var req=c.Request; var res=c.Response; var path=req.Path.Value ?? "";
@@ -70,7 +74,7 @@ internal sealed class LocalServer(Options options, Identity identity, Pairing pa
                 string? token=pairing.Redeem(input?.Invite ?? "", input?.Name ?? "iPhone");
                 if(token==null) throw new TransferError(403,"This pairing code expired or was already used. Open Pair iPhone on the PC for a new code.");
                 res.Cookies.Append(Cookie,token,new CookieOptions{HttpOnly=true,Secure=true,SameSite=SameSiteMode.Strict,Path="/",MaxAge=TimeSpan.FromDays(365)});
-                Paired?.Invoke();
+                try{Paired?.Invoke();}catch(Exception e){Disk.Failure(options.Home,"Pair callback",e);}
                 await res.WriteAsJsonAsync(new {receiver=Environment.MachineName,token=req.Headers["X-Pastebound-Client"]=="shortcut"?token:null}); return;
             }
             var bearer=req.Headers.Authorization.ToString();
@@ -84,11 +88,13 @@ internal sealed class LocalServer(Options options, Identity identity, Pairing pa
             throw new TransferError(404,"This address is not part of Pastebound.");
         }
         catch(Exception ex) when(!res.HasStarted && !c.RequestAborted.IsCancellationRequested) {
-            res.StatusCode=ex switch {TransferError e=>e.Status, Microsoft.AspNetCore.Http.BadHttpRequestException e=>e.StatusCode, JsonException=>400, _=>500};
-            if(res.StatusCode==500){
-                try{lock(inbox)File.AppendAllText(Path.Combine(options.Home,"receiver.log"),$"{DateTimeOffset.Now:u} Receive: {ex.GetType().Name} {ex.HResult:X8} {ex.Message}\n{ex.StackTrace}\n");}catch(IOException){}
-            }
-            await res.WriteAsJsonAsync(new{error=ex is TransferError ? ex.Message : res.StatusCode<500?"The request was incomplete. Retry the photo.":"Windows could not finish receiving the photo. Check free disk space and retry."});
+            res.StatusCode=ex switch {TransferError e=>e.Status, Microsoft.AspNetCore.Http.BadHttpRequestException e=>e.StatusCode,
+                JsonException=>400, IOException or UnauthorizedAccessException=>503, _=>500};
+            if(res.StatusCode>=500)Disk.Failure(options.Home,"Receive",ex);
+            var message=ex is TransferError ? ex.Message : res.StatusCode<500 ? "The request was incomplete. Retry the photo." :
+                path=="/api/pair" ? "Windows could not save this pairing. Check storage access on the PC and try again." :
+                "Windows could not finish receiving the photo. Check free disk space and folder access, then retry.";
+            await res.WriteAsJsonAsync(new{error=message});
         }
     }
     private sealed record PairRequest(string? Invite,string? Name);

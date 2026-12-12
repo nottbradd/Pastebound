@@ -1,0 +1,85 @@
+{
+  "storage refusal keeps exact draft": {
+    "result": "Passed",
+    "http": 503
+  },
+  "missing reply after commit": {
+    "result": "Passed"
+  },
+  "damaged replay never clears sender": {
+    "result": "Passed",
+    "http": 409
+  },
+  "copy decode refuses changed bytes": {
+    "result": "Passed"
+  },
+  "pending shot survives reload": {
+    "result": "Passed"
+  },
+  "restored original acknowledged once": {
+    "result": "Passed",
+    "http": 200
+  },
+  "second tab already sent": {
+    "result": "Passed"
+  },
+  "sender layout checks": {
+    "result": "Passed",
+    "viewports": [
+      {
+        "width": 320,
+        "height": 568,
+        "scrollWidth": 320,
+        "scrollHeight": 568,
+        "minTarget": 100,
+        "overlap": false,
+        "textPercent": 100
+      },
+      {
+        "width": 350,
+        "height": 580,
+        "scrollWidth": 350,
+        "scrollHeight": 580,
+        "minTarget": 110,
+        "overlap": false,
+        "textPercent": 100
+      },
+      {
+        "width": 375,
+        "height": 812,
+        "scrollWidth": 375,
+        "scrollHeight": 812,
+        "minTarget": 118,
+        "overlap": false,
+        "textPercent": 100
+      },
+      {
+        "width": 414,
+        "height": 896,
+        "scrollWidth": 414,
+        "scrollHeight": 896,
+        "minTarget": 131,
+        "overlap": false,
+        "textPercent": 100
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 900,
+        "minTarget": 140,
+        "overlap": false,
+        "textPercent": 100
+      },
+      {
+        "width": 375,
+        "height": 812,
+        "scrollWidth": 375,
+        "scrollHeight": 848,
+        "minTarget": 118,
+        "overlap": false,
+        "textPercent": 200
+      }
+    ]
+  }
+}

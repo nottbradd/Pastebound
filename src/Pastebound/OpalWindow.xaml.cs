@@ -35,7 +35,7 @@ public partial class OpalWindow : Window
     private readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(100)};
     private readonly Geometry copyIcon,saveIcon;
     private readonly Geometry check=Geometry.Parse("M1 8 L6 13 16 2");
-    private readonly Screen monitor;
+    private Screen monitor;
     private readonly double zoom;
     private readonly string greeting;
     private int remaining=8000;
@@ -119,7 +119,7 @@ public partial class OpalWindow : Window
         Loaded+=(_,_)=>{
             WasShown=true;Place();Appear();
             if(!compact)(item==null?PairButton:CopyButton).Focus();
-            lastTick=Environment.TickCount64;timer.Start();
+            if(compact){lastTick=Environment.TickCount64;timer.Start();}
         };
         IsVisibleChanged+=(_,_)=>{if(IsVisible)WasShown=true;};
         Closed+=(_,_)=>{closing=true;timer.Stop();};
@@ -166,10 +166,21 @@ public partial class OpalWindow : Window
         if(item?.Key==target.Key && key!=null){UpdateArrows();return;}
         Bind(target);
     }
-    internal void RefreshCollection()
+    internal void Reposition()
+    {
+        if(closing || handle==0)return;
+        monitor=Screen.FromHandle(handle);
+        Place();
+    }
+    internal void RefreshCollection(Receipt incoming)
     {
         if(!compact && !closing){
-            items=inbox.Recent();
+            // A receipt can already be present if the user opened Recent before the
+            // dispatch ran. Preserve ordering even when two workers post out of order.
+            if(!items.Exists(r=>r.Key==incoming.Key)){
+                int i=items.FindIndex(r=>r.Received<incoming.Received);
+                items.Insert(i<0?items.Count:i,incoming);
+            }
             if(item!=null){
                 UpdateArrows();
                 var count=items.FindIndex(r=>r.Key==item.Key);
@@ -201,7 +212,7 @@ public partial class OpalWindow : Window
         var shown=FitName(selected.FileName,stamp,compact?214:318);
         SetDetail(shown+stamp,selected.FileName+stamp);
         if(compact)When.Text=Age(selected.Received);
-        CopyGlyph.Data=copyIcon;SaveGlyph.Data=saveIcon;CopyLabel.Text="Copy image";SaveLabel.Text="Save to Pictures";
+        DisplayResult(false,false);
         var hide=compact && prefs.HideThumbnails;
         PhotoFace.Background=new SolidColorBrush(Color.FromRgb(245,226,228));
         if(!hide){
@@ -286,19 +297,30 @@ public partial class OpalWindow : Window
     private void PrintClick(object sender,RoutedEventArgs e){if(!closing&&!busy&&compact&&item!=null)expand(item);}
     private async void CopyClick(object sender,RoutedEventArgs e)=>await RunAction("copy");
     private async void SaveClick(object sender,RoutedEventArgs e)=>await RunAction("save");
+    private void DisplayResult(bool copied,bool saved)
+    {
+        CopyGlyph.Data=copied?check:copyIcon;
+        SaveGlyph.Data=saved?check:saveIcon;
+        CopyLabel.Text=copied?"Copied":"Copy image";
+        SaveLabel.Text=saved?"Saved":"Save to Pictures";
+        AutomationProperties.SetName(CopyButton,copied?"Copied. Copy image again":"Copy image");
+        AutomationProperties.SetName(SaveButton,saved?"Saved. Save to Pictures again":"Save to Pictures");
+    }
     private async Task RunAction(string verb)
     {
         if(busy||closing||item==null)return;
         var selected=item;bool copy=verb=="copy";busy=true;
+        if(!compact)UpdateArrows();
         if(prefs.Motion)PullInto(copy?CopyButton:SaveButton);
         var task=act(verb,selected);
         if(!task.IsCompleted && await Task.WhenAny(task,Task.Delay(180))!=task && !closing && selected==item)
             SetDetail(copy?"Copying image…":"Saving to Pictures…");
         var result=await task;
-        busy=false;if(closing||selected!=item)return;
+        busy=false;if(closing)return;
+        if(!compact)UpdateArrows();
+        if(selected!=item)return;
         remaining=result.Success?1600:8000;lastTick=Environment.TickCount64;
-        CopyGlyph.Data=result.Success&&copy?check:copyIcon;SaveGlyph.Data=result.Success&&!copy?check:saveIcon;
-        CopyLabel.Text=result.Success&&copy?"Copied":"Copy image";SaveLabel.Text=result.Success&&!copy?"Saved":"Save to Pictures";
+        DisplayResult(result.Success&&copy,result.Success&&!copy);
         SetDetail(result.Message);
     }
     internal void Dismiss(bool instant=false)

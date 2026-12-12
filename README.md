@@ -2,6 +2,16 @@
 
 Take a photo on your iPhone, click **Copy image** on Windows, and press **Ctrl+V** in the app you were using. **Save to Pictures** keeps the received file instead. Simply receiving a photo does neither.
 
+**M1.5.1 RC1 is a test candidate.** This branch preserves the source under review. The packaged Windows and iPhone 11 checks are open. The existing Windows build on the main branch is unchanged.
+
+[Journal](docs/journey.md) · [Engineering report](docs/engineering/report.md) · [Tests](docs/engineering/tests.md) · [Measurements](docs/engineering/evidence/measurements.md) · [RC1 trial and rollback](docs/engineering/candidate-start.md)
+
+The source, design studies, scripts and selected results are here. Windows binaries, private sender captures and the comparison archive remain local. The headless comparison command requires the original M1.5 source ZIP listed in the package manifest. The standard candidate test runs independently.
+
+## M1.5 reference
+
+The following sections describe the preceding release.
+
 **M1.5 · Oxblood & Opal** brings the Viewfinder and a custom Windows popup to the paired Safari workflow. The Windows build passed its desktop checks. The iPhone 11 has sent a photo on M1. The [M1.5 phone checks](docs/m1.5/acceptance.md#remaining-device-checks) are still open.
 
 [Development journal](docs/journey.md) · [Popup recording](docs/m1.5/evidence/Popup-motion.mp4) · [Windows upgrade guide](docs/windows-start.md) · [Build and verify](#build-and-verify)

@@ -29,7 +29,15 @@ async function checkPC(){
   const current=++probe;
   try{
     const r=await request('/api/device',{},3000);
-    if(current===probe)connection(r.receiver===device.receiver);
+    if(current!==probe)return;
+    if(typeof r.receiver!=='string'||!r.receiver){connection(false);return;}
+    // The authenticated endpoint is unchanged when its Windows display name changes.
+    if(r.receiver!==device.receiver){
+      device={...device,receiver:r.receiver};
+      $('destination').textContent=device.receiver;
+      await write('device',device);
+    }
+    if(current===probe)connection(true);
   }catch{if(current===probe)connection(false);}
 }
 window.addEventListener('online',checkPC);
@@ -148,13 +156,41 @@ function travel(){
   }),{duration:220,easing:'ease-in-out'});
   animation.onfinish=animation.oncancel=()=>el.remove();
 }
+async function savedShot(){
+  const value=await read('draft');
+  if(value&&!value.blob&&value.bytes){
+    value.blob=new Blob([value.bytes],{type:value.type||'image/jpeg'});
+    delete value.bytes;
+  }
+  return value;
+}
+function showChangedShot(value,message){
+  draft=value;busy=false;
+  if(value){showPreview(value.blob);controls('send');}
+  else{releasePreview();controls('done');}
+  status(message);
+}
 async function send(){
-  if(!draft||busy)return;const shot=draft;busy=true;++probe;controls('sending');status('Sending to '+device.receiver+'…');travel();
+  if(!draft||busy)return;const shot=draft;busy=true;++probe;controls('sending');status('Sending to '+device.receiver+'…');
   let received=false;
   try{
+    if(await read('draft').then(d=>d?.id)!==shot.id){
+      const current=await savedShot();
+      showChangedShot(current,current?'Your shot changed in another tab. Check this photo before sending.':'This shot is no longer pending. Take another photo.');
+      return;
+    }
+    travel();
     const r=await request('/api/photos/'+shot.id,{method:'POST',headers:{'Content-Type':'image/jpeg','X-Pastebound':'1','X-Photo-Name':shot.name,'X-Photo-SHA256':shot.sha256},body:shot.blob});
     if(r.status!=='received'||r.id!==shot.id||r.sha256!==shot.sha256||r.bytes!==shot.blob.size||r.receiver!==device.receiver)throw Error('No matching receipt came back.');
-    received=true;connection(true);await write('draft',null,shot.id);draft=null;busy=false;controls('done');status('✓ Received by '+r.receiver,'success');
+    received=true;connection(true);
+    try{await write('draft',null,shot.id);}
+    catch(error){
+      // Another tab may have cleared this item or captured a replacement during transfer.
+      const next=await savedShot();
+      if(next?.id===shot.id)throw error;
+      if(next){showChangedShot(next,'Previous shot received by '+r.receiver+'. Your next photo is ready.');return;}
+    }
+    draft=null;busy=false;controls('done');status('✓ Received by '+r.receiver,'success');
   }catch(err){busy=false;controls('retry');if(!received){connection(false);checkPC();}status(received?'Received, but the phone could not clear its saved shot. Retry safely.':err.message+' Your shot is kept.');}
 }
 $('shutter').onclick=()=>{if(mode==='capture')capture();else if(mode==='done')camera();else if(mode==='send'||mode==='retry')send();};
@@ -166,8 +202,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode===
 window.addEventListener('pageshow',e=>{if(e.persisted&&device&&!$('camera').hidden&&mode==='capture'&&!stream)camera();});
 (async()=>{
   try{
-    db=await openDB();[device,draft]=await Promise.all([read('device'),read('draft')]);
-    if(draft&&!draft.blob&&draft.bytes){draft.blob=new Blob([draft.bytes],{type:draft.type||'image/jpeg'});delete draft.bytes;}
+    db=await openDB();[device,draft]=await Promise.all([read('device'),savedShot()]);
     if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
     if(invite){$('setup-help').textContent='Pair once to send photos directly to '+pc+' on your local network.';$('pair').textContent='Pair with '+pc;$('pair-form').hidden=false;}
     else if(device)await enter();

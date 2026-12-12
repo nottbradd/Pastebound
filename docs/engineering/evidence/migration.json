@@ -1,0 +1,10 @@
+{
+  "upgrade retains credentials, TLS and pending shot": "Passed",
+  "previous receipt still browsable": "Passed",
+  "keyboard, focus indicator and undo preserve shot": "Passed",
+  "candidate sends M1.5 draft": "Passed",
+  "reduced motion retains status without travel": "Passed",
+  "rollback retains credentials, TLS and candidate draft": "Passed",
+  "rollback reads both receipts and completes send": "Passed",
+  "unchanged originals, exactly three records": "Passed"
+}

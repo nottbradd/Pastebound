@@ -1,5 +1,5 @@
 /* The cache contains only the sender shell. Credentials, photos and API receipts never enter it. */
-const version='pastebound-shell-opal-3';
+const version='pastebound-shell-opal-5';
 const files=['/','/sender.js','/style.css','/mark.svg','/icon.png','/manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pastebound-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

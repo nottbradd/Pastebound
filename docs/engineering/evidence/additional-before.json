@@ -1,0 +1,39 @@
+{
+  "formats": {
+    "L-JPEG": 200,
+    "CMYK-JPEG": 200,
+    "P-PNG": 200,
+    "1-PNG": 200,
+    "L-PNG": 200,
+    "LA-PNG": 200,
+    "RGBA-PNG": 200,
+    "alphaRange": [
+      1,
+      254
+    ],
+    "result": "Passed"
+  },
+  "png_metadata": {
+    "1": true,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false,
+    "6": false,
+    "7": false,
+    "8": false,
+    "result": "Failed",
+    "reason": "PNG eXIf orientation differs from EXIF-aware reference"
+  },
+  "jpeg_pixels": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "result": "Passed"
+  }
+}

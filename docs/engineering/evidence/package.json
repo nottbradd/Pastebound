@@ -1,0 +1,99 @@
+{
+  "result": "Passed",
+  "desktopLaunched": false,
+  "rollbackChecks": [
+    {
+      "path": "dist/Pastebound-M1-win-x64.zip",
+      "sha256": "686430a4b8cec15ff2475f5aa5333db0531577d7e8e078563d5ea4a36233a646"
+    },
+    {
+      "path": "dist/Pastebound-M1.5-win-x64.zip",
+      "sha256": "4c55b489be46206b70669aa098b3a1e3cae4438b652a962eed3c255eeb3c741b"
+    },
+    {
+      "path": "dist/Pastebound-M1-win-x64/Pastebound.exe",
+      "sha256": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919"
+    },
+    {
+      "path": "dist/Pastebound-M1.5-win-x64/Pastebound.exe",
+      "sha256": "8e069a943ea5e759b269acfeb491cfab2b84214717eea56a6acd47e71eac41ac"
+    },
+    {
+      "path": "dist/win-x64/Pastebound.exe",
+      "sha256": "7369f3a95f48756d87d6c0a2b4e2705a9fbf502ab9f85ac98d4879d67f1bc919"
+    },
+    {
+      "path": "dist/SHA256SUMS.txt",
+      "sha256": "f6b2960c78b754d8d3f4ad5d88b6388fd8d0ec6ff4e2c7f1d88cd2f5d32593d6"
+    },
+    {
+      "path": "dist/M1.5-SHA256SUMS.txt",
+      "sha256": "8a904956b515027ab5ebdcb6f541ca75da0ccc73e117149be3afb344e6d62143"
+    }
+  ],
+  "archive": "Pastebound-M1.5.1-rc1-win-x64.zip",
+  "zipBytes": 88580920,
+  "zipSHA256": "92f8666eeceb76bf13d02525284d9495e9a07429ba700178581666abdfd247d0",
+  "crc": "Passed",
+  "machine": "Windows x64",
+  "entries": {
+    "Pastebound.exe": {
+      "sha256": "691143a799a3ec4d673335e355171c8dd7a7b7df38cdfeb5204078bba455eb7a",
+      "size": 94418549
+    },
+    "README.md": {
+      "sha256": "85ba5819b3d9021012550584a85ab91914e21ba3b7f642e8535bc18f0aac5bcd",
+      "size": 2330
+    },
+    "iPhone.md": {
+      "sha256": "5b8ac6dfbfa7d1b9c35aacd98aa94799b9bf57b721ad82ca28885c9a5ec20ea1",
+      "size": 3243
+    },
+    "native-shortcuts.md": {
+      "sha256": "2e4a99424d95c262ab681f71e1ea473e75790496c50db767a6a35831cf83a9be",
+      "size": 4190
+    },
+    "THIRD-PARTY-NOTICES.txt": {
+      "sha256": "b33629b3e3297cfa22dfc50efd0d69a736c521829513942460fb12605e461a27",
+      "size": 146123
+    }
+  },
+  "baselineSourceSHA256": "29e22c71cb5f53548992769cd3db35bb887be6a82d1fcc6bdeb58d4516445514",
+  "changedProductFiles": [
+    "Inbox.cs",
+    "LocalServer.cs",
+    "NotificationPolicy.cs",
+    "OpalWindow.xaml.cs",
+    "PasteTarget.cs",
+    "Pastebound.csproj",
+    "PhotoActions.cs",
+    "PngOrientation.cs",
+    "Profile.cs",
+    "Program.cs",
+    "Sender/sender.js",
+    "Sender/sw.js"
+  ],
+  "productSource": {
+    "ClipboardImage.cs": "bafbb2cdd8de630fa2f61857b6be8ccb82451ed2a77e6216deae21000b5f90c9",
+    "Inbox.cs": "73a01208e68afe97908482dcb8d263c8c633c75bf8d26e5f18156770114ee1bb",
+    "LocalServer.cs": "09766aefb6151447506504b66b8dbce6e61931212e836683802b28d6ba3368e6",
+    "NotificationPolicy.cs": "f382f489df3fe4b9f941f2876d7999ddd6dd4a08ac00e6a72b98e80b963b8dcb",
+    "OpalWindow.xaml": "c9a80f70c8ff15b4807fbe82ee4ba5ad571ac7915143c104b686704a87cdd510",
+    "OpalWindow.xaml.cs": "d246c44095b75f65f68b90d32df4e5d1ca022f69be8ddd07986970ae70f74c5b",
+    "Pastebound.csproj": "b5727ce084fbb830687b07cda4fdb1bf619cb5dda98bf1d00d51269f36fd4b57",
+    "PasteTarget.cs": "e685010bbb0330e5d4072a539fecd23fa838aef62236333362b108e5a9c6c022",
+    "PhotoActions.cs": "4a3e9443edf9927a49b9956a8c9aa6dce87ef5797137b3ce10a1bf7a9230b612",
+    "PngOrientation.cs": "6416c7c67ffb71cd29976b686e325148ad26092019c65331432be7f5ff4fa15a",
+    "Profile.cs": "6962b10fe09621535826b4c44e2484f6e180c65e788430e2e1be55cfe2e41928",
+    "Program.cs": "72800fd0660ebc86a83631e6f6dfc5bdf043fe17bdb58397ea0a559452cbf428",
+    "WindowsUi.cs": "86eb1aa0def3c2bca0c715e80caf78968b06228394a59d9f55822acf313a7f41",
+    "Assets/Pastebound.ico": "0dc8f113eaf9316822d1594f0b97b859c47a407867cbdff6767c3a82fd86e1cf",
+    "Sender/icon.png": "68b095adb058768ac753ecac21e361880648ec0667adc577912bdcde4990d64e",
+    "Sender/index.html": "b01d1c083a6a0e04082fdffcb9a81d48e4b3e2f25147ee7baf14f3f91723628f",
+    "Sender/manifest.webmanifest": "4c1113d898705237105329f213a20e0512a86669d0cec6e214fb9fb6bb91f186",
+    "Sender/mark.svg": "1c1f86d80406d9a3bc1b1e2f637ce265b68caabe5499a16c4e077a257a8ac6df",
+    "Sender/sender.js": "b868b14be3ace182096fa49c40486b4a95a424576b435689de9468201220ea46",
+    "Sender/style.css": "9b75f9ed7fc03c14e18ecdfa4b55b5d35c6381df2b6fee4828193e972bc3b52c",
+    "Sender/sw.js": "1526b3a6167c520876b96ccbd5a13989f3f30f107b11eb3b5fdee0ba9d287e78"
+  }
+}

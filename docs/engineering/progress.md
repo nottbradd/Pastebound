@@ -1,0 +1,16 @@
+# Engineering session log
+
+- Verified M1 and M1.5 ZIPs and executables against the existing manifests. Captured a [baseline hash list](evidence/rollback-before.txt) and an isolated pre-change source snapshot. No Git operations beyond local inspection.
+- Reviewed the specifications and existing test entry points. The earlier Windows suites exercise the real shell. This run uses a test-only executable that links the production receiver core and only accepts a marked temporary directory and numeric loopback port.
+- Audit priorities include false acknowledgements for missing originals, invalid history blocking recovery, identity rotation on network changes and the cost of full-resolution image work. Baseline tests precede source changes.
+- Reproduced false success for missing, truncated and same-length damaged originals. Reproduced one bad JSON record blocking all Recent photos, address switching overwriting the primary identity, observer failures causing HTTP 500 after commit and exception logs containing temporary paths. Candidate tests have exercised each fix.
+- Headless Edge reproduced stale-tab and renamed-computer failures against the original sender. The candidate passed all nine browser checks. The [design system](oxblood-opal.md) is documented separately.
+- Pilot measurements motivated direct thumbnail creation and bounded header reads. The paired benchmark now times the actual receive preparation path separately from copy processing. Raw trials are written incrementally to the evidence folder.
+- Controlled Windows rename contention returned 0x80070020. Four shorter holds succeeded. A 1.3 s hold failed safely and the identical retry succeeded. The [audit](audit.md) distinguishes this from the historical reports.
+- Found seven PNG orientation mismatches with embedded eXIf. Added a bounded reader. Independently compared JPEG and PNG preview and copy pixels against Pillow for all eight orientations.
+- Both 1,000-transfer runs delivered the expected 334 PNGs, 666 JPEGs and 12 warm-ups with no leftover staging folders. Memory and history scans are reported separately from managed allocation.
+- A reload during service-worker transition stalled twice. Added a check for the activated worker, the correct cache, a running-script check and a SHA-256 comparison. Two upgrade and downgrade runs then passed on the original synthetic origin. Automatic update timing remains a manual check.
+- Finished [native feasibility research](m2-feasibility.md), including installation paths, costs in Australia and physical-device gates. No native or M2 project was started.
+- Published a separate Windows x64 candidate. The archive passed CRC, expected-file, x64 and hash checks. All seven rollback hashes still matched.
+- Added contention, credential-write failure, copy-buffer lifetime and interrupted-shutdown cases. Extended the browser test through a real 503, dropped reply, damaged stored original, 409, reload and successful repair. Two open tabs exercised the cleared-draft case.
+- Fixed a PowerShell singleton-argument issue and a baseline assertion count in the test launcher. A complete `-Compare` rerun exited successfully. All 53 candidate and cross-version checks passed. M1.5 reproduced the nine documented failures in 25 comparable checks. [Final handback](report.md)

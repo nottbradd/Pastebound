@@ -20,6 +20,9 @@ internal static class Program
                     EventWaitHandle.TryOpenExisting(key+"-open",out var ev)){using(ev)ev.Set();}
                 return;
             }
+            // Session and path aliases can bypass a named mutex. Acquire the directory
+            // lease before anyone can open credentials or clean another upload's stage.
+            using var lease=Disk.AcquireProfile(opts.Home);
             using var wake=new EventWaitHandle(false,EventResetMode.AutoReset,key+"-open");
             using var app=new Receiver(opts,wake);Application.Run(app);mutex.ReleaseMutex();
         } catch(Exception ex) {MessageBox.Show(ex.GetBaseException().Message,"Pastebound could not start",MessageBoxButtons.OK,MessageBoxIcon.Error);}
@@ -34,7 +37,7 @@ internal sealed class Receiver : ApplicationContext
     private readonly Inbox inbox;
     private readonly LocalServer server;
     private readonly Control dispatch=new();
-    private readonly PasteTarget pasteTarget=new();
+    private PasteTarget? pasteTarget;
     private readonly NotifyIcon tray;
     private readonly Icon mark;
     private readonly PhotoActions actions;
@@ -45,7 +48,8 @@ internal sealed class Receiver : ApplicationContext
     private OpalWindow? recent,popup;
     private PairForm? pair;
     private readonly RegisteredWaitHandle wake;
-    private bool shuttingDown,online,started;
+    private volatile bool shuttingDown;
+    private bool online,started;
     private string greeting="Choose Pair iPhone to connect your phone on this network.";
 
     public Receiver(Options options,EventWaitHandle open)
@@ -54,7 +58,7 @@ internal sealed class Receiver : ApplicationContext
         identity=new Identity(options);pairing=new Pairing(options.Home);inbox=new Inbox(options);
         server=new LocalServer(options,identity,pairing,inbox);actions=new PhotoActions(inbox,Log,dispatch.Handle);
         settingsPath=Path.Combine(options.Home,"notifications.json");
-        try { settings=File.Exists(settingsPath)?Disk.Read<Preferences>(settingsPath)??new():new(); }
+        try { settings=File.Exists(settingsPath)?Disk.Read<Preferences>(settingsPath)??throw new InvalidDataException("Empty preferences."):new(); }
         catch(Exception e){settings=new(Quiet:true,HideThumbnails:true);Log("Preferences",e);}
         using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Pastebound.Icon")!;
         mark=new Icon(stream);
@@ -72,6 +76,10 @@ internal sealed class Receiver : ApplicationContext
         catch(Exception ex){Log("Notification registration",ex);}
         Post(async ()=>{
             try {
+                if(pairing.Unavailable){
+                    started=true;tray.Text="Pastebound · Check pairing data";
+                    greeting=Pairing.Recovery;OpenRecent();recent?.ShowMessage(greeting);return;
+                }
                 await server.Start();online=true;started=true;tray.Text="Pastebound · Ready to receive";
                 if(shuttingDown)return;
                 if(pairing.HasPeers)greeting="Send a photo from your paired iPhone to see it here.";
@@ -110,6 +118,7 @@ internal sealed class Receiver : ApplicationContext
         try{Disk.JsonWrite(settingsPath,value);}
         catch(Exception ex){Log("Settings",ex);MessageBox.Show("Check the profile folder permissions and try again.","Couldn’t save notification preferences");return;}
         settings=value;Silence(); // Never reissue an existing alert in the other mode.
+        if(!value.Native || value.Quiet){pasteTarget?.Dispose();pasteTarget=null;}
         if(recent!=null){var key=recent.CurrentKey;recent.Dismiss(true);OpenRecent(key);}
     }
     private void SessionSwitch(object sender,SessionSwitchEventArgs e)
@@ -122,20 +131,23 @@ internal sealed class Receiver : ApplicationContext
     }
     private void DisplayChanged(object? s,EventArgs e)=>Post(()=>{
         Silence();
-        if(recent!=null){var key=recent.CurrentKey;recent.Dismiss(true);OpenRecent(key);}
+        recent?.Reposition();
     });
-    private void Post(Action callback){if(!shuttingDown && !dispatch.IsDisposed)dispatch.BeginInvoke(callback);}
+    private void Post(Action callback){
+        if(shuttingDown || dispatch.IsDisposed)return;
+        try {dispatch.BeginInvoke(()=>{if(!shuttingDown)callback();});}
+        catch(InvalidOperationException) when(shuttingDown || dispatch.IsDisposed){ }
+    }
     private void OpenPair()
     {
         if(!NotificationPolicy.Interactive)return;
-        if(!online){if(started)OpenRecent();return;}
+        if(!online){if(started){OpenRecent();recent?.ShowMessage(greeting);}return;}
         if(pair is {IsDisposed:false}){pair.Activate();return;}
         pair=new PairForm(options,identity,pairing,mark);pair.Show();pair.Activate();
     }
     private void Log(string what,Exception ex)
     {
-        try{File.AppendAllText(Path.Combine(options.Home,"receiver.log"),$"{DateTimeOffset.Now:u} {what}: {ex.GetType().Name} {ex.HResult:X8}\n");}
-        catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
+        Disk.Failure(options.Home,what,ex);
     }
     private void Silence()
     {
@@ -169,7 +181,7 @@ internal sealed class Receiver : ApplicationContext
             if(!inbox.ClaimAlert(r))return;
             var mode=NotificationPolicy.Choose(settings);
             if(recent is {IsClosing:false} open){
-                open.RefreshCollection();
+                open.RefreshCollection(r);
                 // Don't cover an action the user is about to press with another photo.
                 // A quiet receipt must not automatically reveal a preview in an empty window.
                 if(open.CurrentKey==null){
@@ -212,7 +224,7 @@ internal sealed class Receiver : ApplicationContext
     private void Native(Receipt r)
     {
         try{
-            pasteTarget.BeforeNotification();
+            (pasteTarget??=new PasteTarget()).BeforeNotification();
             var toast=new ToastContentBuilder().AddArgument("item",r.Key)
                 .AddText("Photo from "+r.Sender).AddText(r.FileName);
             if(!settings.HideThumbnails)toast.AddAppLogoOverride(new Uri(new Uri(inbox.Thumb(r)).AbsoluteUri),ToastGenericAppLogoCrop.None);
@@ -227,7 +239,7 @@ internal sealed class Receiver : ApplicationContext
         Post(async ()=>{
             if(args.TryGetValue("item",out var key) && inbox.Find(key) is {} r && args.TryGetValue("action",out var verb) && verb is "copy" or "save"){
                 var result=await actions.Run(verb,r);
-                if(verb=="copy"&&result.Success)pasteTarget.AfterNotificationCopy();
+                if(verb=="copy"&&result.Success)pasteTarget?.AfterNotificationCopy();
                 if(recent?.CurrentKey==key)recent.ShowMessage(result.Message);
                 else if((verb=="save"||!result.Success) && popup==null && NotificationPolicy.Choose(settings)==Delivery.Windows)
                     tray.ShowBalloonTip(3500,result.Success?"Photo saved":"Photo kept in Recent photos",result.Message,result.Success?ToolTipIcon.Info:ToolTipIcon.Warning);
@@ -239,6 +251,6 @@ internal sealed class Receiver : ApplicationContext
         shuttingDown=true;wake.Unregister(null);SystemEvents.SessionSwitch-=SessionSwitch;SystemEvents.DisplaySettingsChanged-=DisplayChanged;
         Silence();watch.Dispose();pair?.Close();recent?.Dismiss(true);tray.Visible=false;tray.Dispose();
         try{Task.Run(server.Stop).GetAwaiter().GetResult();}catch(Exception ex){Log("Shutdown",ex);}
-        identity.Dispose();actions.Dispose();pasteTarget.Dispose();dispatch.Dispose();mark.Dispose();base.ExitThreadCore();
+        identity.Dispose();actions.Dispose();pasteTarget?.Dispose();dispatch.Dispose();mark.Dispose();base.ExitThreadCore();
     }
 }

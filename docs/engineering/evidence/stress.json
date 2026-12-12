@@ -1,0 +1,51 @@
+{
+  "retire": {
+    "total": 10,
+    "cancelled": 8,
+    "completed": 2,
+    "faulted": 0,
+    "closed": 4,
+    "result": "Passed"
+  },
+  "competition": {
+    "senders": 8,
+    "receipts": 24,
+    "busyResponses": 70,
+    "maxRetries": 7,
+    "result": "Passed"
+  },
+  "saves": {
+    "saved": 8,
+    "originalPreserved": true,
+    "temporaryFiles": 0,
+    "result": "Passed"
+  },
+  "corrupt": {
+    "rejected": 11,
+    "sameIdAfterRestore": 200,
+    "signals": 1,
+    "result": "Passed"
+  },
+  "locked_original": {
+    "replayDuringLock": 503,
+    "afterRelease": 200,
+    "saved": true,
+    "result": "Passed"
+  },
+  "blocked_pairing": {
+    "blocked": 503,
+    "retry": 200,
+    "peersAfterRestart": 2,
+    "result": "Passed"
+  },
+  "logs": {
+    "unchangedBytes": 262144,
+    "result": "Passed"
+  },
+  "stalling": {
+    "shutdownSeconds": 4.032,
+    "partialReceipts": 0,
+    "completedAfterRestart": 1,
+    "result": "Passed"
+  }
+}

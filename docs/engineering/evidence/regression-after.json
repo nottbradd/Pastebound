@@ -1,0 +1,172 @@
+{
+  "pairing": {
+    "unpaired": 401,
+    "usedInvite": 403,
+    "oldTicket": 404,
+    "otherOrigin": 403,
+    "sameIdTwoPeers": 2,
+    "cookieAfterRestart": true,
+    "result": "Passed"
+  },
+  "duplicate": {
+    "attempts": 33,
+    "commits": 1,
+    "conflict": 409,
+    "badHash": 422,
+    "incomplete": 415,
+    "replayedAlerts": 0,
+    "result": "Passed"
+  },
+  "parallel": {
+    "unique": 40,
+    "conflict": [
+      200,
+      409
+    ],
+    "commits": 41,
+    "result": "Passed"
+  },
+  "interruption": {
+    "busy": 429,
+    "partialKeptBeforeRestart": true,
+    "stagesAfterRestart": 0,
+    "dropReply": true,
+    "commits": 1,
+    "replays": 0,
+    "result": "Passed"
+  },
+  "contention": {
+    "holdMsAndHttp": [
+      [
+        30,
+        200
+      ],
+      [
+        120,
+        200
+      ],
+      [
+        240,
+        200
+      ],
+      [
+        460,
+        200
+      ],
+      [
+        1300,
+        503
+      ]
+    ],
+    "finalItems": 5,
+    "result": "Passed"
+  },
+  "storage": {
+    "blockedStatus": 503,
+    "retried": true,
+    "saves": 2,
+    "collision": "preserved",
+    "logIncludesPath": false,
+    "result": "Passed"
+  },
+  "thumbnail_failure": {
+    "storageStatus": 503,
+    "result": "Passed"
+  },
+  "image_types": {
+    "orientations": [
+      {
+        "exif": 1,
+        "worstChannelMeanAbsoluteError": 6.212
+      },
+      {
+        "exif": 2,
+        "worstChannelMeanAbsoluteError": 6.231
+      },
+      {
+        "exif": 3,
+        "worstChannelMeanAbsoluteError": 6.215
+      },
+      {
+        "exif": 4,
+        "worstChannelMeanAbsoluteError": 6.235
+      },
+      {
+        "exif": 5,
+        "worstChannelMeanAbsoluteError": 6.213
+      },
+      {
+        "exif": 6,
+        "worstChannelMeanAbsoluteError": 6.237
+      },
+      {
+        "exif": 7,
+        "worstChannelMeanAbsoluteError": 6.222
+      },
+      {
+        "exif": 8,
+        "worstChannelMeanAbsoluteError": 6.226
+      }
+    ],
+    "rgba": 4,
+    "result": "Passed"
+  },
+  "limits": {
+    "sizes": [
+      [
+        8000,
+        4000,
+        200
+      ],
+      [
+        8001,
+        4000,
+        415
+      ],
+      [
+        16385,
+        3,
+        415
+      ]
+    ],
+    "maxBytes": 200,
+    "overBytes": 413,
+    "result": "Passed"
+  },
+  "bad_history": {
+    "visibleCount": 1,
+    "error": null,
+    "result": "Passed"
+  },
+  "lost_original": {
+    "missing": {
+      "status": 409,
+      "unchanged": true,
+      "exported": false
+    },
+    "truncated": {
+      "status": 409,
+      "unchanged": true,
+      "exported": false
+    },
+    "sameSize": {
+      "status": 409,
+      "unchanged": true,
+      "exported": false
+    },
+    "result": "Passed"
+  },
+  "observer": {
+    "http": 200,
+    "committed": 1,
+    "result": "Passed"
+  },
+  "address": {
+    "alternate": {
+      "changed": true,
+      "reused": true
+    },
+    "preserved": true,
+    "result": "Passed"
+  }
+}

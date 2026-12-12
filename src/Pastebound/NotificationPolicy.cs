@@ -34,7 +34,7 @@ internal static class NotificationPolicy
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern nint GetShellWindow();
     [StructLayout(LayoutKind.Sequential)] private struct Bounds { public int Left,Top,Right,Bottom; }
-    internal static bool Locked { get; set; }
+    internal static volatile bool Locked;
     internal static bool Interactive {
         get {
             if(Locked || !Environment.UserInteractive)return false;

@@ -32,12 +32,25 @@ internal sealed record Options(string Home, string Pictures, IPAddress Address, 
         int port = int.Parse(Arg("--port") ?? "47831");
         if (ip.AddressFamily != AddressFamily.InterNetwork || !IsLocal(ip) || port is < 1024 or > 65534)
             throw new ArgumentException("Choose an IPv4 address on your private LAN and a port from 1024 to 65534.");
-        return new(Path.GetFullPath(home), Path.GetFullPath(pictures), ip, port);
+        return new(Path.TrimEndingDirectorySeparator(Path.GetFullPath(home)), Path.GetFullPath(pictures), ip, port);
     }
 }
 
 internal static class Disk
 {
+    private static readonly object logGate=new();
+    public static FileStream AcquireProfile(string home)=>
+        new(Path.Combine(home,"writer.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+    public static void Failure(string home,string operation,Exception error)
+    {
+        try{
+            lock(logGate){
+                var file=new FileInfo(Path.Combine(home,"receiver.log"));
+                if(file.Exists && (file.Length>=256*1024 || file.Attributes.HasFlag(FileAttributes.ReparsePoint)))return;
+                File.AppendAllText(file.FullName,$"{DateTimeOffset.UtcNow:u} {operation}: {error.GetType().Name} {error.HResult:X8}\n");
+            }
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException){ }
+    }
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public static void Write(string path, byte[] data)
     {
@@ -64,9 +77,18 @@ internal sealed class Identity : IDisposable
     {
         var file = Path.Combine(options.Home, "identity.dat");
         var entropy = "Pastebound local TLS v1"u8.ToArray();
-        if (File.Exists(file)) {
-            var json = ProtectedData.Unprotect(File.ReadAllBytes(file), entropy, DataProtectionScope.CurrentUser);
-            var old = JsonSerializer.Deserialize<Bundle>(json)!;
+        Bundle Read(string path){
+            var json=ProtectedData.Unprotect(File.ReadAllBytes(path),entropy,DataProtectionScope.CurrentUser);
+            return JsonSerializer.Deserialize<Bundle>(json)??throw new InvalidDataException("Unreadable receiver identity.");
+        }
+        // A temporary network change or offline startup must never replace the paired
+        // identity. M1 and M1.5 continue to understand the original identity.dat.
+        var old=File.Exists(file)?Read(file):null;
+        if(old!=null && old.Address!=options.Address.ToString()){
+            file=Path.Combine(options.Home,"identity-"+Disk.Hash(options.Address.ToString())[..24]+".dat");
+            old=File.Exists(file)?Read(file):null;
+        }
+        if (old!=null) {
             var cert = X509CertificateLoader.LoadPkcs12(old.Pfx, "", X509KeyStorageFlags.UserKeySet);
             if (old.Address == options.Address.ToString() && cert.NotAfter.ToUniversalTime() > DateTime.UtcNow.AddDays(1)) {
                 Root = old.Root; Server = cert; return;
@@ -107,10 +129,27 @@ internal sealed class Pairing
     private List<Peer> peers;
     private string? invite, certTicket;
     private DateTimeOffset until;
+    public bool Unavailable { get; }
+    public const string Recovery="Pairing data could not be read. Check access or restore devices.json from your backup, then relaunch. Received photos are still available.";
     public bool HasPeers { get { lock(gate) return peers.Count != 0; } }
-    public Pairing(string home) { file = Path.Combine(home, "devices.json"); peers = File.Exists(file) ? Disk.Read<List<Peer>>(file) : []; }
+    public Pairing(string home)
+    {
+        file=Path.Combine(home,"devices.json");
+        try {
+            peers=Disk.Read<List<Peer>>(file);
+            if(peers==null || peers.Any(p=>p==null || !Guid.TryParseExact(p.Id,"N",out _) ||
+                p.Id!=p.Id.ToLowerInvariant() || p.Name is not {Length:>0 and <=40} ||
+                p.TokenHash is not {Length:64} || !p.TokenHash.All(char.IsAsciiHexDigit)))
+                throw new InvalidDataException();
+        }catch(FileNotFoundException){peers=[];}
+        catch(Exception e) when(e is JsonException or InvalidDataException or IOException or UnauthorizedAccessException){
+            // Never silently reset unreadable credentials or overwrite them on re-pair.
+            peers=[];Unavailable=true;Disk.Failure(home,"Read pairings",e);
+        }
+    }
     public (string Invite, string Cert, DateTimeOffset Until) Open()
     {
+        if(Unavailable)throw new InvalidDataException(Recovery);
         lock(gate) { until = DateTimeOffset.UtcNow.AddMinutes(5); return (invite=Disk.RandomToken(), certTicket=Disk.RandomToken(), until); }
     }
     public void Close() { lock(gate) { invite = certTicket = null; } }
