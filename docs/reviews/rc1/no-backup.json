@@ -1,0 +1,18 @@
+{
+  "scope": "RC1 headless receiver core + desktop Edge 159.0.4402.55 virtual camera in isolated loopback profile. No signed device or desktop popup.",
+  "sequence": "Drop first acknowledgement after commit. Change one byte in test original. Retry, reload and retry, restart receiver and reload and retry. No backup supplied.",
+  "httpStatus": [
+    409,
+    409,
+    409
+  ],
+  "sameDraftIdHashSizeAndIntactBytes": true,
+  "windowsReceiptCount": 1,
+  "damagedFileUntouched": true,
+  "actionsOffered": [
+    "Retake",
+    "Retry send"
+  ],
+  "senderStatus": "The original on this PC is missing or damaged. Keep the shot and restore the original before retrying. Your shot is kept.",
+  "originalRepaired": false
+}

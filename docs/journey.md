@@ -73,3 +73,21 @@ We then stopped the receiver, tried sending, and reloaded offline. The draft sur
 ### Next on the iPhone 11
 
 Check the [upgrade in regular Safari](windows-start.md) with the existing pairing. Try the popup over Paint with a portrait photo, save twice from Recent photos, then check an offline draft and a send interrupted in progress. The M1 phone result and the Edge upgrade test leave these M1.5 phone checks open. Physical lock and multi-display checks are also pending.
+
+## 12 December 2026 · What happens if the phone has the last copy?
+
+M1.5 could confirm a retry from a receipt even when the PC no longer had the original photo. The phone could then clear the last intact copy. The [M1.5.1 RC1 engineering candidate](https://github.com/nottbradd/Pastebound/blob/codex/m1.5.1-rc1/docs/engineering/report.md) checks the actual file before confirming a retry. The candidate stays on a separate branch while the desktop and iPhone 11 checks remain open.
+
+### A photo with no backup
+
+The engineering test put the original file back before the final retry. In a second test, we withheld that backup. A virtual camera in desktop Edge sent a photo to the isolated RC1 receiver. We dropped the reply after the receiver stored it, then changed one byte in the test file. The first retry, a retry after reload, and one after restarting the receiver all returned HTTP 409. The draft on the sender still matched the original hash.
+
+That protects the photo, but leaves a person without a backup choosing between **Retake** and **Retry send**. Neither recovers the original. The next step is a way to save the intact draft directly from the phone. [Recovery observations](reviews/rc1/no-backup.json)
+
+### What 1,000 photos tell us
+
+The [package and test review](reviews/rc1/review.json) matched all five candidate archive entries, 21 source hashes and seven rollback hashes. The recorded tests show 53 passing candidate and migration cases. The older version failed nine of the 25 comparable checks. The timed portion of RC1’s 1,000-transfer burst lasted 52 seconds, followed by about four seconds of rest. A longer test should measure what happens to memory and first-send latency across repeated idle periods.
+
+We also timed [five metadata scans at each of two sizes](reviews/rc1/receipt-scan.json). At 5,000 synthetic receipts, the first scan immediately after creating the files took 27.7 seconds. The four repeats took 0.85 to 0.98 seconds. The cause of that first delay is still open. Recent photos calls this scan on the UI thread, making it worth testing how quickly someone can see, select and copy a photo while history loads.
+
+These follow-up tests ran the receiver core on loopback. The packaged desktop window, physical iPhone and real notification focus still need a separate trial.

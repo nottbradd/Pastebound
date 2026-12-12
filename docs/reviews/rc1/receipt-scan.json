@@ -1,0 +1,28 @@
+{
+  "scope": "RC1 receiver core, timing only Inbox.Recent(). Windows on local disk. No UI, photo decode, network or alert in measurement.",
+  "fixtures": "One synthetic PNG sent by HTTPS and valid copies of its receipt metadata with unique IDs and folder keys. Other receipts have no image files. Each scan immediately follows creation of the metadata or a previous scan.",
+  "runs": [
+    {
+      "validRows": 1000,
+      "scanMs": [
+        6695.18,
+        190.43,
+        146.95,
+        138.89,
+        140.11
+      ],
+      "medianMs": 146.95
+    },
+    {
+      "validRows": 5000,
+      "scanMs": [
+        27665.78,
+        846.83,
+        977.1,
+        937.97,
+        888.52
+      ],
+      "medianMs": 937.97
+    }
+  ]
+}

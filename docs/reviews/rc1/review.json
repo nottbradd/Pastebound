@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-12",
+  "candidateZip": "92f8666eeceb76bf13d02525284d9495e9a07429ba700178581666abdfd247d0",
+  "archiveEntriesVerified": 5,
+  "rollbackHashesMatched": 7,
+  "sourceHashesMatched": 21,
+  "packagedDesktopLaunched": false,
+  "source": "Independent local archive checks and recount of named recorded checks. No claim that all cases were rerun.",
+  "M1.5": {
+    "passed": 16,
+    "failed": 9
+  },
+  "RC1 and round trip": {
+    "passed": 53,
+    "failed": 0
+  },
+  "sourceTimerHz": 10000000,
+  "soak-before": {
+    "transferCount": 1000,
+    "secondsAfterWarmup": 45.38,
+    "secondsUntilRestSample": 4.127
+  },
+  "soak-after": {
+    "transferCount": 1000,
+    "secondsAfterWarmup": 51.996,
+    "secondsUntilRestSample": 4.128
+  }
+}
