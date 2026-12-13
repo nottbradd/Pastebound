@@ -46,6 +46,7 @@ internal sealed class Receiver : ApplicationContext
     private readonly string settingsPath;
     private Preferences settings;
     private OpalWindow? recent,popup;
+    private Receipt? latest;
     private PairForm? pair;
     private readonly RegisteredWaitHandle wake;
     private volatile bool shuttingDown;
@@ -55,7 +56,7 @@ internal sealed class Receiver : ApplicationContext
     public Receiver(Options options,EventWaitHandle open)
     {
         this.options=options;
-        identity=new Identity(options);pairing=new Pairing(options.Home);inbox=new Inbox(options);
+        identity=new Identity(options);pairing=new Pairing(options.Home);inbox=new Inbox(options,trackDelivery:true);
         server=new LocalServer(options,identity,pairing,inbox);actions=new PhotoActions(inbox,Log,dispatch.Handle);
         settingsPath=Path.Combine(options.Home,"notifications.json");
         try { settings=File.Exists(settingsPath)?Disk.Read<Preferences>(settingsPath)??throw new InvalidDataException("Empty preferences."):new(); }
@@ -68,7 +69,19 @@ internal sealed class Receiver : ApplicationContext
         server.Paired+=()=>Post(()=>{
             pair?.Close();greeting="Your phone is paired. Send a photo to see it here.";recent?.UpdateEmpty(greeting);
         });
-        inbox.Arrived+=r=>Post(()=>Receive(r));
+        inbox.Arrived+=r=>{
+            // Claim durably on the receiver worker. A slow disk must not hold up the
+            // foreground controls or let a duplicate retry publish a second banner.
+            bool claimed=false;
+            try { claimed=inbox.ClaimAlert(r); }
+            catch(Exception ex){Log("Arrival",ex);}
+            Post(()=>{
+                try {
+                    if(claimed)Receive(r);
+                    else recent?.RefreshCollection(r,false);
+                }finally{inbox.DeliveryHandled(r.Key);}
+            });
+        };
         watch.Tick+=(_,_)=>{if(popup!=null && NotificationPolicy.Choose(settings)!=Delivery.Opal)Silence();};
         SystemEvents.SessionSwitch+=SessionSwitch;
         SystemEvents.DisplaySettingsChanged+=DisplayChanged;
@@ -153,46 +166,55 @@ internal sealed class Receiver : ApplicationContext
     {
         pending.Clear();watch.Stop();popup?.Dismiss(true);
     }
+    private void Remember(Receipt photo)
+    {
+        if(latest==null || RecentHistory.IsNewer(photo,latest))latest=photo;
+    }
     private void OpenRecent(string? key=null)
     {
         if(!NotificationPolicy.Interactive)return;
         var screen=popup?.Display??NotificationPolicy.Monitor;
-        var source=key!=null && popup?.CurrentKey==key?popup.PrintCenter:(System.Windows.Point?)null;
+        var source=key!=null && popup is {IsClosing:false} && popup.CurrentKey==key?popup.PrintCenter:(System.Windows.Point?)null;
         var origin=source.HasValue?popup:null;
+        var target=origin?.Selection;
+        var preview=origin?.Preview;
+        var lookup=key??latest?.Key;
         pending.Clear();
         if(origin==null)popup?.Dismiss(true);
         if(recent is {IsClosing:false}){
-            recent.Reload(key);recent.Activate();origin?.Dismiss(true);return;
+            recent.Reload(target??(key==null?recent.Selection:null),lookup,preview,key!=null);
+            recent.Activate();origin?.Dismiss(true);return;
         }
-        var view=new OpalWindow(inbox,settings,screen,false,inbox.Find(key),actions.Run,_=>{},OpenPair,greeting,source);
+        var view=new OpalWindow(inbox,settings,screen,false,target,actions.Run,_=>{},OpenPair,greeting,
+            source,lookup,preview,key!=null);
         recent=view;
-        if(origin!=null){
-            // Keep the first print on screen while Windows creates the expanded HWND.
-            origin.IsHitTestVisible=false;
-            view.ContentRendered+=(_,_)=>origin.Dismiss(true);
-            view.Closed+=(_,_)=>origin.Dismiss(true);
-        }
+        view.NewestSeen+=Remember;
+        if(origin!=null)KeepPrintUntilRendered(view,origin);
         view.Closed+=(_,_)=>{if(recent==view)recent=null;};
         view.Show();view.Activate();
+    }
+    private static void KeepPrintUntilRendered(OpalWindow view,OpalWindow origin)
+    {
+        // Release the popup and its thumbnail as soon as the expanded HWND takes over.
+        origin.IsHitTestVisible=false;
+        void Release(object? sender,EventArgs args)
+        {
+            view.ContentRendered-=Release;view.Closed-=Release;
+            origin.Dismiss(true);
+        }
+        view.ContentRendered+=Release;view.Closed+=Release;
     }
     private void Receive(Receipt r)
     {
         try{
-            if(!inbox.ClaimAlert(r))return;
+            Remember(r);
             var mode=NotificationPolicy.Choose(settings);
             if(recent is {IsClosing:false} open){
-                open.RefreshCollection(r);
-                // Don't cover an action the user is about to press with another photo.
-                // A quiet receipt must not automatically reveal a preview in an empty window.
-                if(open.CurrentKey==null){
-                    if(mode==Delivery.RecentOnly){
-                        open.UpdateEmpty("Open Recent photos from the tray to see the latest photo.");
-                        return;
-                    }
-                    if(open.IsActive || open.IsMouseOver){open.Reload();return;}
-                    open.Dismiss(true);
-                }
-                else if(open.IsActive || open.IsMouseOver)return;
+                // A quiet receipt must not reveal a preview in an empty window.
+                // An explicit click on Show latest photo or the tray can reveal it.
+                bool engaged=open.IsActive || open.IsMouseOver;
+                open.RefreshCollection(r,engaged && mode!=Delivery.RecentOnly);
+                if(engaged)return;
             }
             if(mode==Delivery.RecentOnly)return;
             if(mode==Delivery.Windows){Native(r);return;}
@@ -237,12 +259,17 @@ internal sealed class Receiver : ApplicationContext
     {
         var args=ToastArguments.Parse(e.Argument);
         Post(async ()=>{
-            if(args.TryGetValue("item",out var key) && inbox.Find(key) is {} r && args.TryGetValue("action",out var verb) && verb is "copy" or "save"){
-                var result=await actions.Run(verb,r);
+            if(args.TryGetValue("item",out var key) && args.TryGetValue("action",out var verb) && verb is "copy" or "save"){
+                var r=await Task.Run(()=>inbox.Find(key));
+                if(shuttingDown)return;
+                var result=r==null?new ActionResult(false,"Check the receiver folder, then open Recent photos."):
+                    await actions.Run(verb,r);
+                if(shuttingDown)return;
                 if(verb=="copy"&&result.Success)pasteTarget?.AfterNotificationCopy();
                 if(recent?.CurrentKey==key)recent.ShowMessage(result.Message);
                 else if((verb=="save"||!result.Success) && popup==null && NotificationPolicy.Choose(settings)==Delivery.Windows)
-                    tray.ShowBalloonTip(3500,result.Success?"Photo saved":"Photo kept in Recent photos",result.Message,result.Success?ToolTipIcon.Info:ToolTipIcon.Warning);
+                    tray.ShowBalloonTip(3500,result.Success?"Photo saved":r==null?"Photo unavailable":"Photo kept in Recent photos",
+                        result.Message,result.Success?ToolTipIcon.Info:ToolTipIcon.Warning);
             } else OpenRecent(key);
         });
     }

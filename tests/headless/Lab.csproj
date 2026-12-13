@@ -12,7 +12,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <Compile Include="$(ProductSource)\Inbox.cs;$(ProductSource)\LocalServer.cs;$(ProductSource)\Profile.cs;$(ProductSource)\ClipboardImage.cs;$(ProductSource)\PhotoActions.cs" />
-    <Compile Include="$(ProductSource)\PngOrientation.cs" Condition="'$(Baseline)'!='true'" />
+    <Compile Include="$(ProductSource)\PngOrientation.cs;$(ProductSource)\RecentHistory.cs" Condition="'$(Baseline)'!='true'" />
     <EmbeddedResource Include="$(ProductSource)\Sender\*" LogicalName="Pastebound.Sender.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

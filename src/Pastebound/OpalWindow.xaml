@@ -76,6 +76,9 @@
     <Image x:Name="Mark" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
     <TextBlock x:Name="Wordmark" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Text="Pastebound" Foreground="{StaticResource Oxblood}" FontSize="15" FontWeight="Bold"/>
     <TextBlock x:Name="When" Grid.Column="2" FontSize="12" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+    <Button x:Name="RetryHistory" Visibility="Collapsed" Grid.Column="2" TabIndex="0" FontSize="12" Padding="8,0" Margin="0,0,6,0"
+            Content="Retry history" AutomationProperties.Name="Retry history. Recent photos couldn’t finish loading." AutomationProperties.LiveSetting="Polite"
+            ToolTip="Check access to the receiver folder and try loading Recent photos again." Click="RetryClick"/>
     <Button x:Name="CloseButton" Grid.Column="3" AutomationProperties.Name="Close" AutomationProperties.AutomationId="Close" TabIndex="5" Click="DismissClick">
       <Path Data="M3,3 L13,13 M3,13 L13,3" Width="11" Height="11"/>
     </Button>
@@ -126,9 +129,9 @@
     </Button>
    </Grid>
    <StackPanel x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" Margin="22,36,22,5">
-    <TextBlock FontSize="20" FontWeight="SemiBold" Text="Ready for a photo"/>
+    <TextBlock x:Name="EmptyHeading" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Text="Ready for a photo"/>
     <TextBlock x:Name="EmptyHelp" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,18" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Label}"/>
-    <Button x:Name="PairButton" AutomationProperties.Name="Pair iPhone…" Height="44" Content="Pair iPhone…" Click="PairClick" Style="{StaticResource Primary}"/>
+    <Button x:Name="PairButton" AutomationProperties.Name="Pair iPhone…" TabIndex="0" Height="44" Content="Pair iPhone…" Click="PromptClick" Style="{StaticResource Primary}"/>
    </StackPanel>
    <Border x:Name="Mini" HorizontalAlignment="Left" VerticalAlignment="Top" Width="35" Height="40" BorderBrush="White" BorderThickness="2" CornerRadius="5" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin=".5,.5">
     <Border.RenderTransform><TransformGroup><ScaleTransform x:Name="MiniScale"/><RotateTransform x:Name="MiniAngle"/><TranslateTransform x:Name="MiniMove"/></TransformGroup></Border.RenderTransform>

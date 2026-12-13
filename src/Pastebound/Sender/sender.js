@@ -53,18 +53,54 @@ const openDB=()=>new Promise((resolve,reject)=>{
 function read(key){return new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 function write(key,value,expectedId){return new Promise((resolve,reject)=>{
   const tx=db.transaction('state','readwrite'),os=tx.objectStore('state');
-  tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error||new Error('The saved shot changed. Reopen Pastebound to see it.'));
-  const put=()=>{if(value==null)os.delete(key);else os.put(value,key);};
-  if(expectedId!==undefined){const r=os.get(key);r.onsuccess=()=>{if((r.result?.id||null)!==expectedId)tx.abort();else put();};}else put();
+  tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error||new Error('Could not update the saved shot.'));
+  const put=()=>{
+    if(key==='draft')os.delete('recovery');
+    if(value==null)os.delete(key);else os.put(value,key);
+  };
+  // A late failure or receipt must never change another tab's replacement shot.
+  if(expectedId!==undefined){
+    const r=os.get('draft');
+    r.onsuccess=()=>{
+      if((r.result?.id||null)===expectedId){put();return;}
+      tx.abort();
+      reject(new DOMException('The saved shot changed.','InvalidModificationError'));
+    };
+  }else put();
 });}
 const hex=data=>Array.from(new Uint8Array(data),b=>b.toString(16).padStart(2,'0')).join('');
 function status(text,kind=''){ $('status').textContent=text;$('status').dataset.kind=kind; }
+const damageHelp='PC copy missing or damaged. Repair keeps any damaged file.';
+function readyStatus(message){
+  if(draft.failure==='damaged')status(damageHelp);
+  else status(draft.failure?'Your shot is kept. Retry or save a copy.':message);
+}
+function shareFile(){
+  try{
+    if(!navigator.share||!navigator.canShare)return;
+    const file=new File([draft.blob],draft.name,{type:draft.blob.type||'image/jpeg'});
+    if(navigator.canShare({files:[file]}))return file;
+  }catch{} // Download remains available when Web Share does not support files.
+}
+function recoveryControls(){
+  const visible=!!(draft?.failure&&previewURL&&!retaking);
+  $('recovery').hidden=!visible;
+  const link=$('download');
+  link.removeAttribute('href');
+  if(!visible)return;
+  $('repair').hidden=draft.failure!=='damaged';
+  $('repair').disabled=busy;
+  $('share').hidden=!shareFile();
+  $('share').disabled=busy;
+  link.setAttribute('aria-disabled',String(busy));
+  if(!busy){link.href=previewURL;link.download=draft.name;}
+}
 function controls(next){
   mode=next;const label={capture:'Take photo',send:'Send photo',retry:'Retry send',sending:'Sending…',done:'Take another'}[next];
   $('shutter').dataset.mode=next;$('shutter').setAttribute('aria-label',label);$('shutter-label').textContent=label;
   $('shutter').disabled=busy||next==='capture'&&!ready;
   $('retake').hidden=!draft||retaking||next==='done';$('retake').disabled=busy;$('undo').hidden=!retaking;$('undo').disabled=busy;
-  illumination();
+  recoveryControls();illumination();
 }
 function stop(){cameraEpoch++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;ready=false;}
 function releasePreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;$('preview').removeAttribute('src');$('preview').hidden=true;}
@@ -110,7 +146,11 @@ async function request(url,opts={},timeout=35000){
   try{
     const response=await fetch(url,{...opts,signal:abort.signal,credentials:'same-origin',cache:'no-store',redirect:'error'});
     const data=await response.json();
-    if(!response.ok)throw Error(data.error||'The receiver could not finish. Retry the same shot.');
+    if(!response.ok){
+      const error=Error(data?.error||'The receiver could not finish. Retry the same shot.');
+      error.damaged=response.status===409&&data?.code==='original_damaged';
+      throw error;
+    }
     return data;
   }catch(e){if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error('PC unavailable. Wake it, open Pastebound and check the Wi-Fi.');throw e;}
   finally{clearTimeout(timer);}
@@ -118,7 +158,7 @@ async function request(url,opts={},timeout=35000){
 async function enter(){
   $('setup').hidden=true;$('camera').hidden=false;$('destination').textContent=device.receiver;
   $('connection').hidden=false;checkPC();
-  if(draft){showPreview(draft.blob);controls('send');status('Your unsent photo is ready.');}
+  if(draft){showPreview(draft.blob);controls('send');readyStatus('Your unsent photo is ready.');}
   else await camera();
 }
 $('pair-form').addEventListener('submit',async e=>{
@@ -141,7 +181,17 @@ async function capture(){
     const bytes=await blob.arrayBuffer(),id=crypto.randomUUID();candidate={id,name:'Photo-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg',sha256:hex(await crypto.subtle.digest('SHA-256',bytes))};
     // ArrayBuffer also works on WebKit ports which reject Blob-backed IndexedDB records.
     await write('draft',{...candidate,bytes,type:blob.type},draft?.id||null);draft={...candidate,blob};retaking=false;stop();showPreview(blob);busy=false;controls('send');status('Ready to send');
-  }catch(err){busy=false;controls('capture');status('Could not keep this shot on the phone. Check free storage, then take it again.');}
+  }catch(err){
+    if(err.name==='InvalidModificationError'){
+      try{
+        const current=await savedShot();
+        retaking=false;stop();
+        showChangedShot(current,current?'Another tab changed the photo. Check this shot before sending.':'Another tab finished this shot. Take another photo.');
+        return;
+      }catch{} // Keep the in-memory shot and Undo available if storage is unavailable.
+    }
+    busy=false;controls('capture');status('Could not keep this shot on the phone. Check free storage, then take it again.');
+  }
 }
 function travel(){
   if(reduced.matches||!Element.prototype.animate||!previewURL)return;
@@ -157,11 +207,12 @@ function travel(){
   animation.onfinish=animation.oncancel=()=>el.remove();
 }
 async function savedShot(){
-  const value=await read('draft');
+  const [value,marker]=await Promise.all([read('draft'),read('recovery')]);
   if(value&&!value.blob&&value.bytes){
     value.blob=new Blob([value.bytes],{type:value.type||'image/jpeg'});
     delete value.bytes;
   }
+  if(value&&marker?.id===value.id&&marker.sha256===value.sha256)value.failure=marker.kind;
   return value;
 }
 function showChangedShot(value,message){
@@ -170,8 +221,10 @@ function showChangedShot(value,message){
   else{releasePreview();controls('done');}
   status(message);
 }
-async function send(){
-  if(!draft||busy)return;const shot=draft;busy=true;++probe;controls('sending');status('Sending to '+device.receiver+'…');
+async function send(repair=false){
+  if(!draft||busy||retaking||(repair&&draft.failure!=='damaged'))return;
+  const shot=draft,opener=document.activeElement;
+  busy=true;++probe;controls('sending');status(repair?'Repairing the PC copy…':'Sending to '+device.receiver+'…');
   let received=false;
   try{
     if(await read('draft').then(d=>d?.id)!==shot.id){
@@ -180,7 +233,9 @@ async function send(){
       return;
     }
     travel();
-    const r=await request('/api/photos/'+shot.id,{method:'POST',headers:{'Content-Type':'image/jpeg','X-Pastebound':'1','X-Photo-Name':shot.name,'X-Photo-SHA256':shot.sha256},body:shot.blob});
+    const headers={'Content-Type':'image/jpeg','X-Pastebound':'1','X-Photo-Name':shot.name,'X-Photo-SHA256':shot.sha256};
+    if(repair)headers['X-Pastebound-Repair']='1';
+    const r=await request('/api/photos/'+shot.id+(repair?'/repair':''),{method:'POST',headers,body:shot.blob});
     if(r.status!=='received'||r.id!==shot.id||r.sha256!==shot.sha256||r.bytes!==shot.blob.size||r.receiver!==device.receiver)throw Error('No matching receipt came back.');
     received=true;connection(true);
     try{await write('draft',null,shot.id);}
@@ -190,13 +245,59 @@ async function send(){
       if(next?.id===shot.id)throw error;
       if(next){showChangedShot(next,'Previous shot received by '+r.receiver+'. Your next photo is ready.');return;}
     }
-    draft=null;busy=false;controls('done');status('✓ Received by '+r.receiver,'success');
-  }catch(err){busy=false;controls('retry');if(!received){connection(false);checkPC();}status(received?'Received, but the phone could not clear its saved shot. Retry safely.':err.message+' Your shot is kept.');}
+    draft=null;busy=false;controls('done');status(repair?'✓ PC copy repaired':'✓ Received by '+r.receiver,'success');
+  }catch(err){
+    shot.failure=err.damaged?'damaged':'failed';
+    try{
+      // Persist only the recovery hint. The exact draft bytes stay in their original record.
+      await write('recovery',{id:shot.id,sha256:shot.sha256,kind:shot.failure},shot.id);
+    }catch{
+      // Even if IndexedDB is unavailable, keep offering this tab's in-memory copy.
+      try{
+        const current=await savedShot();
+        if(current?.id!==shot.id){
+          showChangedShot(current,current?'Another tab saved a new shot. Check it before sending.':'This shot is no longer pending. Take another photo.');
+          return;
+        }
+      }catch{}
+    }
+    busy=false;controls('retry');
+    if(err.damaged){connection(true);status(damageHelp);}
+    else{
+      if(!received){connection(false);checkPC();}
+      status(received?'Received, but the phone could not clear its saved shot. Retry safely.':err.message+' Your shot is kept.');
+    }
+  }finally{
+    if(document.activeElement===document.body&&(opener===$('shutter')||opener===$('repair'))){
+      (opener===$('repair')&&draft?.failure==='damaged'?opener:$('shutter')).focus({preventScroll:true});
+    }
+  }
 }
+$('repair').onclick=()=>send(true);
+$('download').onclick=e=>{
+  if(busy||!draft?.failure||retaking){e.preventDefault();return;}
+  status('Check Downloads for your copy. Your shot stays here.');
+};
+$('share').onclick=async()=>{
+  if(busy||!draft?.failure||retaking)return;
+  const file=shareFile();
+  if(!file){status('Sharing unavailable. Use Download photo.');return;}
+  busy=true;controls(mode);status('Choose where to share this photo.');
+  try{
+    // Start in the tap handler. Opening a share sheet is not proof of delivery.
+    await navigator.share({files:[file]});
+    status('Check the destination for your copy. Your shot stays here.');
+  }catch(e){
+    status(e.name==='AbortError'?'Sharing cancelled. Your shot stays here.':'Could not share. Try Download photo.');
+  }finally{
+    busy=false;controls(mode);
+    if(document.activeElement===document.body)($('share').hidden?$('download'):$('share')).focus({preventScroll:true});
+  }
+};
 $('shutter').onclick=()=>{if(mode==='capture')capture();else if(mode==='done')camera();else if(mode==='send'||mode==='retry')send();};
 $('start').onclick=camera;
 $('retake').onclick=()=>{if(!busy&&draft){retaking=true;camera();}};
-$('undo').onclick=()=>{if(!busy&&draft){stop();retaking=false;showPreview(draft.blob);controls('send');status('Your previous shot is ready.');$('shutter').focus();}};
+$('undo').onclick=()=>{if(!busy&&draft){stop();retaking=false;showPreview(draft.blob);controls('send');readyStatus('Your previous shot is ready.');$('shutter').focus();}};
 window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='capture')stop();}else if(device&&!$('camera').hidden&&mode==='capture'&&!busy)camera();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&device&&!$('camera').hidden&&mode==='capture'&&!stream)camera();});

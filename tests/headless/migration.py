@@ -3,12 +3,16 @@ from sender import *
 
 def run():
     result={}
+    candidate=6
+    rc1="--rc1" in sys.argv
+    baseline=5 if rc1 else 3
+    priorSource=".work/engineering/rc1-source/src/Pastebound" if rc1 else ".work/engineering/before"
     def verify(name,ok):
         result[name]='Passed' if ok else 'Failed'
         print(name,result[name],flush=True)
-        dump('migration',result)
+        dump('migration-rc1' if rc1 else 'migration',result)
         check(ok,name)
-    with receiver('before',False) as r,sync_playwright() as pw:
+    with receiver('rc1' if rc1 else 'before',False) as r,sync_playwright() as pw:
         before=r.dll
         after=before.parent.parent/'lab-after'/'Lab.dll'
         root=r.root_hash
@@ -32,7 +36,7 @@ def run():
                 navigator.serviceWorker.controller?.state==='activated' &&
                 !!(await (await caches.open(k[0])).match('/sender.js'));
             }""",n),15)
-        cache(3)
+        cache(baseline)
         def shoot():
             if page.evaluate("mode==='done'"):b.press('Enter')
             mode('capture');b.press('Space');mode('send')
@@ -47,16 +51,17 @@ def run():
             page.evaluate("navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)")
             cache(n)
             page.reload(wait_until='domcontentloaded',timeout=15000);mode('send')
-            expected=(ROOT/('src/Pastebound' if n==5 else '.work/engineering/before')/'Sender/sender.js').read_bytes()
+            expected=(ROOT/('src/Pastebound' if n==candidate else priorSource)/'Sender/sender.js').read_bytes()
             got=page.evaluate("async()=>hex(await crypto.subtle.digest('SHA-256',await (await fetch('/sender.js')).arrayBuffer()))")
-            check(page.evaluate("typeof savedShot==='function'")==(n==5),'Previous JS still running')
+            check(page.evaluate("typeof recoveryControls==='function'")==(n==candidate),'Previous JS still running')
+            if not rc1:check(page.evaluate("typeof savedShot==='function'")==(n==candidate),'Previous script still loaded')
             check(got==sha(expected),'Stale sender after worker activation')
             page.wait_for_function('connected===true')
         first=shoot();check(send(),'First send failed')
         keys=state()
         old=r.items()[0]
         oldBytes=r.path(old).read_bytes()
-        second=shoot();switch(after,5)
+        second=shoot();switch(after,candidate)
         verify('upgrade retains credentials, TLS and pending shot',root==r.root_hash and keys==state() and
             page.evaluate("x=>draft.id===x.id&&draft.sha256===x.hash",second))
         verify('previous receipt still browsable',r.cmd('recent')['keys']==[old['key']] and sha(oldBytes)==first['hash'])
@@ -70,10 +75,10 @@ def run():
         page.locator('#undo').press('Enter');mode('send')
         verify('keyboard, focus indicator and undo preserve shot',focus and b.get_attribute('aria-label')=='Send photo' and
                page.evaluate("id=>draft.id===id&&document.activeElement.id==='shutter'",second['id']))
-        verify('candidate sends M1.5 draft',send() and len(r.items())==2 and len(r.cmd('alerts'))==1)
+        verify('candidate sends RC1 draft' if rc1 else 'candidate sends M1.5 draft',send() and len(r.items())==2 and len(r.cmd('alerts'))==1)
         verify('reduced motion retains status without travel',page.evaluate("starts===0 && !document.querySelector('.flight') && document.getElementById('status').textContent.includes('Received')"))
         third=shoot()
-        switch(before,3)
+        switch(before,baseline)
         verify('rollback retains credentials, TLS and candidate draft',root==r.root_hash and keys==state() and
             page.evaluate("x=>draft.id===x.id&&draft.sha256===x.hash",third))
         verify('rollback reads both receipts and completes send',r.cmd('recent')['count']==2 and send() and len(r.cmd('alerts'))==1)

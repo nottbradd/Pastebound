@@ -2,11 +2,18 @@ using System.Buffers.Binary;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Pastebound;
 
-internal sealed class TransferError(int status, string message) : Exception(message) { public int Status { get; } = status; }
+internal sealed class TransferError(int status, string message, string? code = null) : Exception(message)
+{
+    public int Status { get; } = status;
+    public string? Code { get; } = code;
+}
 internal sealed record Receipt(string Key, string Id, string Sender, string FileName, string Format, long Bytes, string Sha256, int Width, int Height, DateTimeOffset Received);
 
 internal static class Photo
@@ -127,12 +134,25 @@ internal sealed class Inbox
     private readonly string inbox, incoming, pictures, home;
     private readonly object commit=new();
     private readonly SemaphoreSlim slots=new(2);
+    // A second explicit repair must observe the result of the first. Neither
+    // normal sends nor history scans need this gate.
+    private readonly SemaphoreSlim repairs=new(1,1);
+    private static readonly JsonSerializerOptions receiptJson=new(Disk.Json){
+        AllowDuplicateProperties=false, RespectRequiredConstructorParameters=true,
+        PropertyNameCaseInsensitive=false, UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow
+    };
     private static readonly int[] RenameDelays={20,40,80,160,320,400};
     private static bool Contended(Exception e)=>e is IOException or UnauthorizedAccessException &&
         (e.HResult & 0xffff) is 5 or 32 or 33; // access denied, sharing violation or lock violation
     public event Action<Receipt>? Arrived;
-    public Inbox(Options opts)
+    // The directory can become enumerable before the notification decision reaches
+    // the window. Only the desktop tracks this brief gap. Never use it for receipts.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string,byte>? pendingDelivery;
+    internal bool PendingDelivery(string key)=>pendingDelivery?.ContainsKey(key)==true;
+    internal void DeliveryHandled(string key)=>pendingDelivery?.TryRemove(key,out _);
+    public Inbox(Options opts,bool trackDelivery=false)
     {
+        if(trackDelivery)pendingDelivery=new();
         home=opts.Home;
         inbox=Path.Combine(opts.Home,"received"); incoming=Path.Combine(opts.Home,"incoming"); pictures=opts.Pictures;
         Directory.CreateDirectory(inbox); Directory.CreateDirectory(incoming);
@@ -156,7 +176,7 @@ internal sealed class Inbox
     private static readonly Regex DigestPattern=new(@"\A[a-f0-9]{64}\z");
     private static bool Valid(Receipt r,string key)=>
         r.Key==key && Guid.TryParseExact(r.Id,"D",out var id) && key.EndsWith(id.ToString("N"),StringComparison.Ordinal) &&
-        r.Sender is {Length:>0 and <=40} && r.Format is "png" or "jpg" && r.Bytes is >0 and <=Photo.MaxBytes &&
+        r.Received!=default && r.Sender is {Length:>0 and <=40} && r.Format is "png" or "jpg" && r.Bytes is >0 and <=Photo.MaxBytes &&
         r.Width is >0 and <=16384 && r.Height is >0 and <=16384 && (long)r.Width*r.Height<=32_000_000 &&
         r.Sha256!=null && DigestPattern.IsMatch(r.Sha256) && r.FileName is {Length:>0 and <=76} &&
         r.FileName==Photo.Name(r.FileName,r.Format);
@@ -173,18 +193,28 @@ internal sealed class Inbox
         try {
             if(!dir.Exists || dir.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
                !file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint) || file.Length>8192)return null;
-            var r=Disk.Read<Receipt>(file.FullName);
+            var r=JsonSerializer.Deserialize<Receipt>(File.ReadAllBytes(file.FullName),receiptJson);
             return r!=null && Valid(r,key)?r:null;
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException){
             // Isolate the bad row without changing any of the user's stored files.
             return null;
         }
     }
+    // Enumerate lazily on a worker. An inaccessible library is distinct from
+    // an empty one. Cancellation prevents another open on stale work.
+    public IEnumerable<Receipt> EnumerateRecent(CancellationToken cancel)
+    {
+        cancel.ThrowIfCancellationRequested();
+        foreach(var dir in new DirectoryInfo(inbox).EnumerateDirectories()){
+            cancel.ThrowIfCancellationRequested();
+            if(KeyPattern.IsMatch(dir.Name) && ReadReceipt(dir) is { } item)yield return item;
+        }
+    }
     public List<Receipt> Recent()
     {
         try {
-            return new DirectoryInfo(inbox).EnumerateDirectories().Where(d=>KeyPattern.IsMatch(d.Name))
-                .Select(ReadReceipt).OfType<Receipt>().OrderByDescending(r=>r.Received).ToList();
+            return EnumerateRecent(CancellationToken.None).OrderByDescending(r=>r.Received)
+                .ThenBy(r=>r.Key,StringComparer.Ordinal).ToList();
         }catch(Exception e) when(e is IOException or UnauthorizedAccessException){
             Disk.Failure(home,"Recent",e);
             return [];
@@ -198,7 +228,7 @@ internal sealed class Inbox
         try{using var marker=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.Read);marker.Flush(true);return true;}
         catch(IOException) when(File.Exists(file)){return false;}
     }
-    public async Task<Receipt> Accept(Peer peer,Guid id,string digest,string? name,Stream body,long? length,CancellationToken cancel)
+    public async Task<Receipt> Accept(Peer peer,Guid id,string digest,string? name,Stream body,long? length,CancellationToken cancel,bool repair=false)
     {
         if(length is > Photo.MaxBytes) throw new TransferError(413,"This photo exceeds the 24 MiB limit.");
         if(!DigestPattern.IsMatch(digest)) throw new TransferError(400,"A SHA-256 photo digest is required.");
@@ -228,6 +258,11 @@ internal sealed class Inbox
                 if(old.Sha256!=digest || old.Bytes!=bytes)throw new TransferError(409,"This transfer ID already belongs to another photo.");
                 return old;
             }
+            if(repair){
+                var match=Existing()??throw Conflict();
+                if(match.Sender!=peer.Name || match.Id!=id.ToString("D"))throw Conflict();
+                return await Repair(match,part,cancel);
+            }
             if(Existing() is {} existing)return await VerifyReplay(existing,cancel);
             cancel.ThrowIfCancellationRequested();
             var (format,width,height)=Photo.Prepare(part,Path.Combine(stage,"thumbnail.png"));
@@ -241,7 +276,9 @@ internal sealed class Inbox
                     winner=Existing();
                     if(winner==null){
                         try {
-                            Directory.Move(stage,Folder(receipt)); // Publish bytes, thumbnail and receipt together.
+                            pendingDelivery?.TryAdd(key,0);
+                            try { Directory.Move(stage,Folder(receipt)); } // Publish the entire receipt.
+                            catch { DeliveryHandled(key);throw; }
                             break;
                         } catch(Exception ex) when(attempt<RenameDelays.Length && Contended(ex)){ }
                     }
@@ -250,21 +287,102 @@ internal sealed class Inbox
                 await Task.Delay(RenameDelays[attempt],cancel);
             }
             // Once committed, a failed UI callback must not change the transport result.
-            try {Arrived?.Invoke(receipt);} catch(Exception ex){Disk.Failure(home,"Arrival",ex);}
+            try {
+                if(Arrived is { } arrival)arrival(receipt);
+                else DeliveryHandled(key);
+            }catch(Exception ex){DeliveryHandled(key);Disk.Failure(home,"Arrival",ex);}
             return receipt;
         } finally { try { DiscardStage(stage); } finally { slots.Release(); } }
     }
+    private static TransferError Conflict()=>new(409,
+        "The saved record could not be matched safely. Keep this shot or download a local copy.");
+
+    private static void CheckFolder(string directory)
+    {
+        var flags=File.GetAttributes(directory);
+        if(!flags.HasFlag(FileAttributes.Directory) || flags.HasFlag(FileAttributes.ReparsePoint))throw Conflict();
+    }
+
+    private static async Task<bool> Matches(string path,Receipt receipt,CancellationToken cancel)
+    {
+        await using var source=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,65536,true);
+        return source.Length==receipt.Bytes &&
+            Disk.Equal(Disk.Hex(await SHA256.HashDataAsync(source,cancel)),receipt.Sha256);
+    }
+
+    private enum OriginalState { Good, Missing, Damaged }
+
+    private async Task<OriginalState> InspectOriginal(Receipt receipt,CancellationToken cancel)
+    {
+        var folder=Folder(receipt);
+        CheckFolder(inbox);
+        CheckFolder(folder);
+        var expected=Original(receipt);
+        // A second canonical-looking file makes the intended target ambiguous.
+        foreach(var entry in Directory.EnumerateFileSystemEntries(folder,"original.*"))
+            if(!StringComparer.Ordinal.Equals(entry,expected))throw Conflict();
+        FileAttributes attributes;
+        try {attributes=File.GetAttributes(expected);}
+        catch(FileNotFoundException){return OriginalState.Missing;}
+        if((attributes & (FileAttributes.Directory|FileAttributes.ReparsePoint))!=0)throw Conflict();
+        return await Matches(expected,receipt,cancel)?OriginalState.Good:OriginalState.Damaged;
+    }
+
     private async Task<Receipt> VerifyReplay(Receipt old,CancellationToken cancel)
     {
-        // The sender discards its draft on success. A receipt alone cannot establish that the
-        // original still exists. Never replace damaged data or take the commit lock while hashing.
-        var path=Original(old);
-        if(File.Exists(path) && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)){
-            await using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,65536,true);
-            if(stream.Length==old.Bytes &&
-                Disk.Equal(Disk.Hex(await SHA256.HashDataAsync(stream,cancel)),old.Sha256))return old;
-        }
-        throw new TransferError(409,"The original on this PC is missing or damaged. Keep the shot and restore the original before retrying.");
+        // A normal retry never modifies an existing receipt or its files.
+        if(await InspectOriginal(old,cancel)==OriginalState.Good)return old;
+        throw new TransferError(409,"The original on this PC is missing or damaged.","original_damaged");
+    }
+
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]
+    private static extern bool MoveFileExW(string existing,string destination,uint flags);
+
+    private static void PublishNew(string from,string to)
+    {
+        // Same-volume write-through move. Neither replacement nor cross-volume
+        // copy/delete is allowed. If a name appeared while we worked, fail closed.
+        const uint writeThrough=8;
+        if(!MoveFileExW(from,to,writeThrough))
+            throw new IOException("Could not move the photo.",Marshal.GetHRForLastWin32Error());
+    }
+
+    private async Task<Receipt> Repair(Receipt receipt,string part,CancellationToken cancel)
+    {
+        await repairs.WaitAsync(cancel);
+        try {
+            CheckFolder(inbox);
+            CheckFolder(Folder(receipt));
+            CheckFolder(incoming);
+            CheckFolder(Path.GetDirectoryName(part)!);
+            // Pin the receipt until the final readback. A repair never issues a new
+            // receipt, replaces its timestamp, resets its alert claim or posts Arrived.
+            using var guard=File.OpenRead(Path.Combine(Folder(receipt),"receipt.json"));
+            if(Find(receipt.Key)!=receipt)throw Conflict();
+            cancel.ThrowIfCancellationRequested();
+            if(!await Matches(part,receipt,cancel))throw Conflict();
+            var image=Photo.Prepare(part,Path.Combine(Path.GetDirectoryName(part)!,"check.png"));
+            if(image!=(receipt.Format,receipt.Width,receipt.Height))throw Conflict();
+            // Check the live original last. A repeated repair must not rely on an
+            // earlier observation made before decoding a potentially large upload.
+            var state=await InspectOriginal(receipt,cancel);
+            if(state==OriginalState.Good)return receipt;
+            cancel.ThrowIfCancellationRequested();
+
+            // Leave preserved bytes outside the auto-cleaned staging area. If the
+            // process is interrupted between these moves, a later explicit repair
+            // sees a missing original and leaves all prior preserved files alone.
+            var path=Original(receipt);
+            if(state==OriginalState.Damaged){
+                var preserved=Path.Combine(Folder(receipt),$"preserved-{Guid.NewGuid():N}.{receipt.Format}");
+                PublishNew(path,preserved);
+            }
+            PublishNew(part,path);
+            // Finish the readback even if the phone has disconnected.
+            if(await InspectOriginal(receipt,CancellationToken.None)!=OriginalState.Good ||
+               Find(receipt.Key)!=receipt)throw new IOException("Could not verify the repaired photo.");
+            return receipt;
+        }finally{repairs.Release();}
     }
     public string Save(Receipt r)
     {

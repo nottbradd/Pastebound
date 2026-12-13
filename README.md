@@ -1,55 +1,32 @@
 # Pastebound
 
-Take a photo on your iPhone, click **Copy image** on Windows, and press **Ctrl+V** in the app you were using. **Save to Pictures** keeps the received file instead. Simply receiving a photo does neither.
+Take a photo with your iPhone and send it over your local network. On Windows, click **Copy image** and press **Ctrl+V** in the app you were using, or choose **Save to Pictures**. Receiving a photo leaves your clipboard and Pictures folder alone.
 
-**M1.5.1 RC1 is a test candidate.** This branch preserves the source under review. The packaged Windows and iPhone 11 checks are open. The existing Windows build on the main branch is unchanged.
+**[Download Pastebound for Windows x64 · RC2](https://raw.githubusercontent.com/nottbradd/Pastebound/de7576dd770575521254012ce072c063751ee733/Pastebound-M1.5.1-rc2-win-x64.zip)** · [Checksums](https://github.com/nottbradd/Pastebound/blob/de7576dd770575521254012ce072c063751ee733/SHA256SUMS.txt) · [iPhone setup](docs/iPhone.md)
 
-[Journal](docs/journey.md) · [Engineering report](docs/engineering/report.md) · [Tests](docs/engineering/tests.md) · [Measurements](docs/engineering/evidence/measurements.md) · [RC1 trial and rollback](docs/engineering/candidate-start.md)
+M1.5.1 RC2 is an unsigned, self-contained Windows test build. The ZIP is about 84.5 MiB. The iPhone sender runs in regular Safari. GitHub’s green **Code** menu downloads the source. Use the link above for the executable.
 
-The source, design studies, scripts and selected results are here. Windows binaries, private sender captures and the comparison archive remain local. The headless comparison command requires the original M1.5 source ZIP listed in the package manifest. The standard candidate test runs independently.
+![Pastebound notification with a camera sample and two actions](docs/m1.5/evidence/popup.png)
 
-## M1.5 reference
+## Set up a laptop or desktop
 
-The following sections describe the preceding release.
+1. Download the Windows ZIP on the computer that should receive photos. Select **Extract All**, keep the extracted folder and open **Pastebound.exe**. Quit older copies from the tray before switching.
+2. Connect the iPhone and computer to the same trusted network. Choose **Pair iPhone** on that computer. Follow [the pairing guide](docs/iPhone.md) for both QR codes. Before trusting the single Pastebound certificate, compare every group of its SHA-256 fingerprint with the one shown on the computer. Stop if anything differs.
+3. Open the sender in regular Safari. Confirm the intended computer is shown, take a photo and tap **Send photo**. Wait for the receipt. Try **Copy image** on the Windows popup and paste into your document.
+4. Bookmark the plain paired address in Safari, without a pairing code. Pair each additional computer separately and label its bookmark. Choose the bookmark for the computer you want to use.
 
-**M1.5 · Oxblood & Opal** brings the Viewfinder and a custom Windows popup to the paired Safari workflow. The Windows build passed its desktop checks. The iPhone 11 has sent a photo on M1. The [M1.5 phone checks](docs/m1.5/acceptance.md#remaining-device-checks) are still open.
+The receiver stays in the Windows tray after the window closes. **Recent photos** brings back dismissed arrivals. Use the arrow keys to browse, **Ctrl+C** to copy, **Ctrl+S** to save and **Esc** to close. Use **Quit Pastebound** to stop receiving.
 
-[Development journal](docs/journey.md) · [Popup recording](docs/m1.5/evidence/Popup-motion.mp4) · [Windows upgrade guide](docs/windows-start.md) · [Build and verify](#build-and-verify)
+## If a transfer stalls
 
-This private archive contains the source, design studies and selected test evidence. Keep the Windows packages and personal photos on the local machine.
+Keep the draft and the original Safari address. Check that the receiver is running, then choose **Retry send**. RC2 offers **Download photo** and, on supported devices, **Share photo** for an unsent original. **Repair PC copy** can restore a matching damaged transfer. [Read the RC2 recovery and rollback guide](docs/rc2/start.md) before switching builds with a pending shot.
 
-## Start the receiver
+## Where photos go
 
-1. Extract `Pastebound-M1.5-win-x64.zip` in a separate folder. If upgrading, [quit M1 from the tray](docs/windows-start.md) before launching **Pastebound.exe** and reuse your paired Safari address. The build is unsigned and self-contained for Windows x64. New pairings follow the steps below.
-2. Connect both devices to the same trusted home LAN. The PC can use Ethernet. In the receiver, select **Pair iPhone**. Allow Pastebound through Windows Firewall on your trusted private network if Windows asks. Pastebound makes no firewall or network-profile changes.
-3. Follow [the iPhone setup](docs/iPhone.md). In the ZIP, open **iPhone.md**. The first tab establishes trust in this particular PC. The second pairs the phone. Once paired, both survive a receiver restart at the same address.
-4. Close the window and leave the receiver running. On the phone, take a photo and choose **Send photo**. Click either action on the Windows notification. Click the tray icon, or right-click it and choose **Recent photos**, to recover a missed photo. Use **Quit Pastebound** to stop listening.
+The receiver stores originals, thumbnails and receipts on that PC in `%LOCALAPPDATA%\Pastebound\received`. Saving to Pictures creates a separate copy in **Pictures → Pastebound**. Files can retain metadata. See your Windows backup settings for any synced folders. The public repository contains source, build downloads and selected design and test material. Using Pastebound sends photos directly to the paired computer.
 
-Saved files go into **Pictures → Pastebound** in your Windows account. A second save of the same name gets a suffix such as ` (2)`. The Windows status line shows the full saved path. Use Recent photos for missed or silenced arrivals. The tray’s Notifications menu switches between the custom popup, Windows notification and Recent photos only. It also controls thumbnail privacy and motion.
+## For developers
 
-## What runs on the phone
+[RC2 source](https://github.com/nottbradd/Pastebound/tree/codex/m1.5.1-rc2) · [Development journal](docs/journey.md) · [Oxblood & Opal studies](docs/design/opal/Pastebound-Oxblood-Opal.md) · [Windows popup recording](docs/m1.5/evidence/Popup-motion.mp4)
 
-The receiver serves the Viewfinder to Safari over local HTTPS. There is also a two-action Shortcuts launcher. The phone requests the rear camera, keeps a captured JPEG in local browser storage until it gets a matching receipt, and never writes to Photos. Retake offers Undo until you capture the replacement. Keep the Safari data for this address and return to the same browser if a transfer is interrupted. A signed native app, iOS Share extension and computer switching are outside this build.
-
-## Local data and network
-
-- The default receiver binds one private IPv4 address on port **47831**. Port **47832** serves only the public certificate while a five-minute setup code is open. It cannot receive photos. Do not forward either port on your router.
-- The receiver generates a root and TLS leaf for this PC. It discards the root signing key and protects the leaf with Windows DPAPI under your account. Nothing installs into the PC or phone trust store automatically. Pairing invitations are single-use. Windows stores token hashes, and Safari uses a Secure, HttpOnly, SameSite cookie.
-- Photos arrive in a staging directory. Windows verifies the full SHA-256, decodes the image and commits the original, oriented thumbnail and receipt together. Repeating a transfer ID with identical bytes returns that receipt. Different bytes with that ID are refused.
-- The receiver accepts JPEG and PNG up to 24 MiB and 32 megapixels. Clipboard pixels respect EXIF orientation. Saving copies the original file bytes. The web camera captures a JPEG at the resolution Safari supplies. HEIC, Live Photos and Share-menu input are outside M1.
-- Received originals and thumbnails stay in `%LOCALAPPDATA%\Pastebound\received` for Recent photos. Quit the receiver before manually clearing them. Clearing received files removes recovery copies from this PC. Files explicitly saved to Pictures are independent. Clearing the whole profile also removes pairings and TLS identity.
-- If your address changes, or the 350-day leaf is renewed, check the new fingerprint and repeat setup. A DHCP reservation for the PC avoids address changes. Remove the old Pastebound profile from the phone when replacing trust or uninstalling.
-
-## Troubleshooting
-
-If scanning cannot connect, wake the PC, use the home Wi-Fi rather than cellular or a guest network, and check the address on the pairing screen. An isolated guest network, client isolation or a VPN adapter can prevent direct access. Use `Pastebound.exe --address 192.168.1.10` with the PC’s actual private LAN address if Windows picked another interface. For a firewall rule, restrict both local TCP ports to Pastebound, the private profile and the local subnet. Only mark a network private if you trust it.
-
-If Safari reports a certificate error, stop and complete the fingerprint and trust steps in the iPhone guide. If the camera is blocked, allow Camera for this website in Safari and choose **Try camera again**. If sending fails, keep the shot and choose **Retry send** after reconnecting. Dismissing a Windows notification leaves the received item in Recent photos.
-
-## Build and verify
-
-See the [Oxblood & Opal handoff](docs/design/opal/Pastebound-Oxblood-Opal.md), [M1.5 verification and recording](docs/m1.5/acceptance.md) and [journal entry](docs/m1.5/journal.md). The M1 results below describe the original rollback build.
-
-With a .NET 10 SDK on Windows, run `./scripts/build.ps1` in PowerShell. For a side-by-side test instance use `--profile <directory> --pictures <directory> --address 127.0.0.1 --port <port>`.
-
-The [spec](docs/specs/local-photo-transfer/spec.md), [plan](docs/specs/local-photo-transfer/plan.md) and [acceptance report](docs/specs/local-photo-transfer/acceptance.md) are in the repository. The [desktop test](tests/run_m1.py) uses a disposable profile and Pictures directory, scans the rendered QR codes, drives Edge with a virtual camera and exercises the Windows shell and Paint. Install `tests/requirements.txt` with Python 3.12 and run `python tests/run_m1.py` on an interactive Windows desktop with Microsoft Edge and Paint installed. The test uses the clipboard temporarily, restores its previous contents and closes its test app windows.
+The RC2 source is on `codex/m1.5.1-rc2`. The default branch retains the earlier M1.5 source for the development history. To build the candidate, check out the RC2 branch and run `./scripts/build.ps1` in PowerShell on Windows with a .NET 10 SDK. The developer build creates the Windows package under `dist`. The [third-party notices](THIRD-PARTY-NOTICES.txt) are included in the download.

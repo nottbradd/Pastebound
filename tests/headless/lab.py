@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageOps, ImageChops, ImageStat
 import requests
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
-ART=pathlib.Path(os.environ.get('PASTEBOUND_LAB_EVIDENCE',ROOT/'docs/engineering/evidence'))
+ART=pathlib.Path(os.environ.get('PASTEBOUND_LAB_EVIDENCE',ROOT/'.work/rc2/ad-hoc'))
 ART.mkdir(parents=True,exist_ok=True)
 def dump(name, obj):
     out=ART/(name+'.json')

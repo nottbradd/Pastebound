@@ -81,8 +81,16 @@ internal sealed class LocalServer(Options options, Identity identity, Pairing pa
             var peer=pairing.Authenticate(bearer.StartsWith("Bearer ",StringComparison.Ordinal)?bearer[7..]:req.Cookies[Cookie]??"");
             if(peer==null) throw new TransferError(401,"This phone is not paired. Scan a fresh pairing code on the PC.");
             if(req.Method=="GET" && path=="/api/device"){await res.WriteAsJsonAsync(new{receiver=Environment.MachineName});return;}
-            if(req.Method=="POST" && path.StartsWith("/api/photos/",StringComparison.Ordinal) && Guid.TryParseExact(path[12..],"D",out var id)){
-                var receipt=await inbox.Accept(peer,id,req.Headers["X-Photo-SHA256"].ToString(),req.Headers["X-Photo-Name"].ToString(),req.Body,req.ContentLength,c.RequestAborted);
+            if(req.Method=="POST" && path.StartsWith("/api/photos/",StringComparison.Ordinal)){
+                const string suffix="/repair";
+                var target=path[12..];
+                bool repair=target.EndsWith(suffix,StringComparison.Ordinal);
+                var transfer=repair?target[..^suffix.Length]:target;
+                if(!Guid.TryParseExact(transfer,"D",out var id))throw new TransferError(404,"Unknown transfer.");
+                var flag=req.Headers["X-Pastebound-Repair"];
+                if(repair ? flag.Count!=1 || flag[0]!="1" : flag.Count!=0)
+                    throw new TransferError(400,"Use the repair action for a damaged original.");
+                var receipt=await inbox.Accept(peer,id,req.Headers["X-Photo-SHA256"].ToString(),req.Headers["X-Photo-Name"].ToString(),req.Body,req.ContentLength,c.RequestAborted,repair);
                 await res.WriteAsJsonAsync(new{status="received",id=receipt.Id,sha256=receipt.Sha256,bytes=receipt.Bytes,receiver=Environment.MachineName}); return;
             }
             throw new TransferError(404,"This address is not part of Pastebound.");
@@ -94,7 +102,8 @@ internal sealed class LocalServer(Options options, Identity identity, Pairing pa
             var message=ex is TransferError ? ex.Message : res.StatusCode<500 ? "The request was incomplete. Retry the photo." :
                 path=="/api/pair" ? "Windows could not save this pairing. Check storage access on the PC and try again." :
                 "Windows could not finish receiving the photo. Check free disk space and folder access, then retry.";
-            await res.WriteAsJsonAsync(new{error=message});
+            if(ex is TransferError {Code:{ } code})await res.WriteAsJsonAsync(new{error=message,code});
+            else await res.WriteAsJsonAsync(new{error=message});
         }
     }
     private sealed record PairRequest(string? Invite,string? Name);

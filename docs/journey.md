@@ -91,3 +91,13 @@ The [package and test review](reviews/rc1/review.json) matched all five candidat
 We also timed [five metadata scans at each of two sizes](reviews/rc1/receipt-scan.json). At 5,000 synthetic receipts, the first scan immediately after creating the files took 27.7 seconds. The four repeats took 0.85 to 0.98 seconds. The cause of that first delay is still open. Recent photos calls this scan on the UI thread, making it worth testing how quickly someone can see, select and copy a photo while history loads.
 
 These follow-up tests ran the receiver core on loopback. The packaged desktop window, physical iPhone and real notification focus still need a separate trial.
+
+## 13 December 2026 · A first transfer on RC2
+
+An iPhone 11 reopened the existing Safari sender without a new pairing. A portrait JPEG arrived on Windows once. The original on disk matched the receipt’s byte count and SHA-256. The live photo and connection information stay off GitHub. Orientation across capture and paste still needs a controlled check.
+
+RC2 adds an escape route for a stranded draft. The sender can offer the exact original for download or sharing. If a matching original on the PC is missing or damaged, an explicit repair can restore the bytes while preserving the damaged file. Recent photos can start showing entries before the full history finishes loading.
+
+The lab recorded 53 existing and 51 targeted checks passing. RC1 completed a four-hour receiver run. RC2 completed 222 minutes in a separate run. Each verified 81 originals and receipts. These were isolated receiver tests. The live transfer above was a separate phone check.
+
+[Windows x64 download](https://raw.githubusercontent.com/nottbradd/Pastebound/de7576dd770575521254012ce072c063751ee733/Pastebound-M1.5.1-rc2-win-x64.zip) · [RC2 source](https://github.com/nottbradd/Pastebound/tree/codex/m1.5.1-rc2) · [Test summary](rc2/checks.json) · [Recovery guide](rc2/start.md)

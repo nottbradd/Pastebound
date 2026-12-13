@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\Pastebound.ico</ApplicationIcon>
     <AssemblyName>Pastebound</AssemblyName>
     <Product>Pastebound</Product>
-    <Version>0.1.6-rc.1</Version>
+    <Version>0.1.6-rc.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="System.IO"/>

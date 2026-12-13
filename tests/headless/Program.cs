@@ -89,6 +89,9 @@ internal static class Lab
                             var paths=await Task.WhenAll(Enumerable.Range(0,8).Select(_=>Task.Run(()=>inbox.Save(saveTarget))));
                             Reply(paths.Select(p=>Path.GetFileName(p)));break;
 #if !BASELINE
+                        case "historyProbe":
+                            Reply(HistoryTiming.Run(inbox,cmd[1],cmd.ElementAtOrDefault(2)));
+                            break;
                         case "orientation":
                             using(var metadata=File.OpenRead(Path.Combine(home,"metadata.png")))
                                 Reply(PngOrientation.Read(metadata));

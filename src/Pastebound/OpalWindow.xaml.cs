@@ -37,12 +37,18 @@ public partial class OpalWindow : Window
     private readonly Geometry check=Geometry.Parse("M1 8 L6 13 16 2");
     private Screen monitor;
     private readonly double zoom;
-    private readonly string greeting;
+    private readonly RecentHistory history;
+    private readonly RecentThumbnail thumbnail;
+    private string greeting;
+    private string? pendingMessage;
+    private BitmapSource? initialPreview;
+    private bool offerFocus,previewMissing;
+    private enum Prompt { None, Pair, Browse, Retry }
+    private Prompt prompt;
     private int remaining=8000;
     private long lastTick;
     private bool closing,busy;
     private Receipt? item;
-    private List<Receipt> items=[];
     private double baseHeight;
     private const int Pad=16;
     private nint handle;
@@ -51,6 +57,9 @@ public partial class OpalWindow : Window
     internal bool WasShown { get; private set; }
     internal bool IsClosing => closing;
     internal string? CurrentKey => item?.Key;
+    internal Receipt? Selection=>item;
+    internal BitmapSource? Preview=>(PhotoFace.Background as ImageBrush)?.ImageSource as BitmapSource;
+    internal event Action<Receipt>? NewestSeen;
     internal Screen Display => monitor;
     internal Point PrintCenter => Print.PointToScreen(new Point(Print.ActualWidth/2,Print.ActualHeight/2));
 
@@ -61,12 +70,15 @@ public partial class OpalWindow : Window
 
     internal OpalWindow(Inbox inbox,Preferences prefs,Screen screen,bool compact,Receipt? target,
         Func<string,Receipt,Task<ActionResult>> action,Action<Receipt> expand,Action pair,string greeting,
-        Point? source=null)
+        Point? source=null,string? lookup=null,BitmapSource? preview=null,bool exact=false)
     {
         this.inbox=inbox;this.compact=compact;this.prefs=prefs;this.monitor=screen;
         act=action;this.expand=expand;this.pair=pair;this.greeting=greeting;
         animateOpen=!compact && source!=null;sourceCenter=source;zoom=prefs.Scale;
         InitializeComponent();
+        history=new(inbox.EnumerateRecent,inbox.Find,PostToWindow,inbox.PendingDelivery);
+        thumbnail=new(PostToWindow);
+        history.Changed+=RenderHistory;
         ShowActivated=!compact;
         if(compact)Title="Pastebound · New photo";
         else {
@@ -118,13 +130,28 @@ public partial class OpalWindow : Window
         DpiChanged+=(_,_)=>Dispatcher.BeginInvoke(Place);
         Loaded+=(_,_)=>{
             WasShown=true;Place();Appear();
-            if(!compact)(item==null?PairButton:CopyButton).Focus();
+            if(!compact){offerFocus=true;FocusFirstAction();}
             if(compact){lastTick=Environment.TickCount64;timer.Start();}
         };
+        Activated+=(_,_)=>FocusFirstAction();
         IsVisibleChanged+=(_,_)=>{if(IsVisible)WasShown=true;};
-        Closed+=(_,_)=>{closing=true;timer.Stop();};
+        Closed+=(_,_)=>StopUpdates();
         timer.Tick+=Tick;
-        if(compact)Bind(target!);else Reload(target?.Key);
+        if(compact)Bind(target!);else Reload(target,lookup,preview,exact);
+    }
+
+    private void PostToWindow(Action action)=>Dispatcher.BeginInvoke(DispatcherPriority.Background,action);
+    private void StopUpdates()
+    {
+        closing=true;timer.Stop();history.Dispose();thumbnail.Dispose();NewestSeen=null;
+    }
+    private void FocusFirstAction()
+    {
+        // Background reads must never activate a window or steal the user's next tab stop.
+        if(!offerFocus || closing || !IsActive || !IsLoaded)return;
+        if(item==null && prompt==Prompt.None){CloseButton.Focus();return;}
+        offerFocus=false;
+        (item==null?PairButton:CopyButton).Focus();
     }
 
     private nint GuardMouseActivation(nint h,int msg,nint wp,nint lp,ref bool handled)
@@ -138,7 +165,7 @@ public partial class OpalWindow : Window
         Pearl.Background=SystemColors.WindowBrush;Pearl.BorderBrush=SystemColors.WindowTextBrush;
         Lustre.Visibility=Visibility.Hidden;
         Wordmark.Foreground=When.Foreground=Detail.Foreground=Heading.Foreground=EmptyHelp.Foreground=Foreground=SystemColors.WindowTextBrush;
-        foreach(var b in new[]{Previous,Next,CloseButton,SaveButton,CopyButton,PairButton}){
+        foreach(var b in new[]{Previous,Next,CloseButton,SaveButton,CopyButton,PairButton,RetryHistory}){
             b.Foreground=SystemColors.ControlTextBrush;b.Background=SystemColors.ControlBrush;b.BorderBrush=SystemColors.WindowTextBrush;
         }
     }
@@ -154,17 +181,11 @@ public partial class OpalWindow : Window
         var w=(int)Math.Ceiling(Width*dpi);var h=(int)Math.Ceiling(Height*dpi);
         SetWindowPos(handle,0,area.Right-w,area.Bottom-h,w,h,0x14); // keep Z order and never activate
     }
-    internal void Reload(string? key=null)
+    internal void Reload(Receipt? target=null,string? lookup=null,BitmapSource? preview=null,bool exact=false)
     {
         if(compact||closing)return;
-        items=inbox.Recent();
-        if(items.Count==0){
-            item=null;Body.Visibility=Actions.Visibility=Visibility.Collapsed;Empty.Visibility=Visibility.Visible;
-            EmptyHelp.Text=greeting;Surface.Height=266;Place();return;
-        }
-        var target=items.Find(r=>r.Key==key)??items[0];
-        if(item?.Key==target.Key && key!=null){UpdateArrows();return;}
-        Bind(target);
+        initialPreview=preview;
+        history.Start(target,lookup,exact);
     }
     internal void Reposition()
     {
@@ -172,34 +193,80 @@ public partial class OpalWindow : Window
         monitor=Screen.FromHandle(handle);
         Place();
     }
-    internal void RefreshCollection(Receipt incoming)
+    internal void RefreshCollection(Receipt incoming,bool reveal)
     {
-        if(!compact && !closing){
-            // A receipt can already be present if the user opened Recent before the
-            // dispatch ran. Preserve ordering even when two workers post out of order.
-            if(!items.Exists(r=>r.Key==incoming.Key)){
-                int i=items.FindIndex(r=>r.Received<incoming.Received);
-                items.Insert(i<0?items.Count:i,incoming);
-            }
-            if(item!=null){
-                UpdateArrows();
-                var count=items.FindIndex(r=>r.Key==item.Key);
-                if(count>0){
-                    When.Text=count==1?"1 newer photo":$"{count} newer photos";
-                    Announce(When);
-                }
-            }
-        }
+        if(!compact && !closing)history.Arrive(incoming,reveal);
     }
-    internal void UpdateEmpty(string message){
-        if(item==null){EmptyHelp.Text=message;Announce(EmptyHelp);}
+    internal void UpdateEmpty(string message)
+    {
+        greeting=message;
+        if(item==null && !closing)RenderHistory();
+    }
+    private void RenderHistory()
+    {
+        if(closing || compact)return;
+        bool retry=history.Failed && history.Current!=null;
+        bool hadRetry=RetryHistory.Visibility==Visibility.Visible;
+        RetryHistory.Visibility=retry?Visibility.Visible:Visibility.Collapsed;
+        When.Visibility=retry?Visibility.Collapsed:Visibility.Visible;
+        if(history.Current is { } selected){
+            if(item?.Key!=selected.Key){
+                if(PairButton.IsKeyboardFocused)offerFocus=true;
+                Bind(selected,initialPreview);
+                if(pendingMessage!=null){SetDetail(pendingMessage);pendingMessage=null;}
+            }
+            int index=history.Index;
+            UpdateArrows();
+            string label=history.ShowProgress?"Reading photos…":
+                index>1?$"{index} newer photos":index==1?"1 newer photo":"Recent photos";
+            if(When.Text!=label){When.Text=label;Announce(When);}
+            if(retry && !hadRetry)Announce(RetryHistory);
+        }else{
+            thumbnail.Cancel();
+            item=null;
+            Body.Visibility=Actions.Visibility=Visibility.Collapsed;Empty.Visibility=Visibility.Visible;
+            When.Text="";
+            if(history.Failed)
+                ShowPrompt("Can’t read Recent photos","Check access to the receiver folder, then try again.",Prompt.Retry,"Try again");
+            else if(history.Reading){
+                string status=!history.ShowProgress?"":!history.CanBrowse?"Looking for your photo…":
+                    $"Checked {history.Count:N0} {(history.Count==1?"photo":"photos")}. You can browse while the search finishes.";
+                ShowPrompt("Recent photos",pendingMessage??status,history.CanBrowse?Prompt.Browse:Prompt.None,"Browse now");
+            }else if(history.CanBrowse)
+                ShowPrompt(history.Missing?"Photo unavailable":"A photo is ready",
+                    history.Missing?"The requested photo couldn’t be found. You can still open your latest photo.":
+                    "Choose when to show it on this screen.",Prompt.Browse,"Show latest photo");
+            else if(history.Missing)
+                ShowPrompt("Photo unavailable","Check the receiver folder and try loading Recent photos again.",Prompt.Retry,"Try again");
+            else ShowPrompt("Ready for a photo",pendingMessage??greeting,Prompt.Pair,"Pair iPhone…");
+        }
+        initialPreview=null;
+        if(!history.Reading && !history.Failed && history.Newest!=null)NewestSeen?.Invoke(history.Newest);
+        FocusFirstAction();
+    }
+    private void ShowPrompt(string heading,string guidance,Prompt action,string label)
+    {
+        // Announce transitions and newly available actions without reading every count.
+        bool announce=!history.Reading || prompt!=action || EmptyHelp.Text.Length==0;
+        prompt=action;
+        EmptyHeading.Text=heading;
+        if(action==Prompt.None && PairButton.IsKeyboardFocused)offerFocus=true;
+        PairButton.Visibility=action==Prompt.None?Visibility.Collapsed:Visibility.Visible;
+        PairButton.Content=label;
+        AutomationProperties.SetName(PairButton,label);
+        if(EmptyHelp.Text!=guidance){EmptyHelp.Text=guidance;if(announce)Announce(EmptyHelp);}
+        Empty.Measure(new Size(354,double.PositiveInfinity));
+        Surface.Height=Math.Max(266,Math.Ceiling(Empty.DesiredSize.Height)+24);
+        Place();
     }
     private void UpdateArrows(){
-        var index=items.FindIndex(r=>r.Key==item?.Key);
-        Previous.IsEnabled=!busy && index>0;Next.IsEnabled=!busy && index>=0 && index+1<items.Count;
-        if(!compact)AutomationProperties.SetHelpText(Heading,$"Photo {index+1} of {items.Count}");
+        var index=history.Index;
+        Previous.IsEnabled=!busy && index>0;
+        Next.IsEnabled=!busy && index>=0 && index+1<history.Count;
+        if(!compact)AutomationProperties.SetHelpText(Heading,$"Photo {index+1} of {history.Count}"+
+            (history.Reading?" found so far":"")+(previewMissing?". Preview unavailable.":""));
     }
-    private void Bind(Receipt selected)
+    private void Bind(Receipt selected,BitmapSource? preview=null)
     {
         item=selected;
         if(!compact)When.Text="Recent photos";
@@ -213,18 +280,26 @@ public partial class OpalWindow : Window
         SetDetail(shown+stamp,selected.FileName+stamp);
         if(compact)When.Text=Age(selected.Received);
         DisplayResult(false,false);
-        var hide=compact && prefs.HideThumbnails;
-        PhotoFace.Background=new SolidColorBrush(Color.FromRgb(245,226,228));
-        if(!hide){
-            try{
-                using var file=File.OpenRead(inbox.Thumb(selected));var bitmap=new BitmapImage();
-                bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=file;bitmap.EndInit();bitmap.Freeze();
-                PhotoFace.Background=new ImageBrush(bitmap){Stretch=Stretch.UniformToFill};
-            }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or NotSupportedException or FormatException){hide=true;}
-        }
-        PrivacyGlyph.Visibility=hide?Visibility.Visible:Visibility.Collapsed;
+        thumbnail.Cancel();
+        previewMissing=false;
+        ShowPreview(preview);
+        if(preview==null && !(compact && prefs.HideThumbnails))thumbnail.Load(inbox.Thumb(selected),image=>{
+            ShowPreview(image);
+            if(image==null){
+                previewMissing=true;
+                Heading.ToolTip=Heading.Text+" · Preview unavailable";
+                if(compact)AutomationProperties.SetHelpText(PrintButton,"Preview unavailable");
+                else UpdateArrows();
+            }
+        });
         if(compact)AutomationProperties.SetName(PrintButton,"Open "+selected.FileName+" in Recent photos");
         UpdateArrows();Place();
+    }
+    private void ShowPreview(BitmapSource? image)
+    {
+        PhotoFace.Background=image==null?new SolidColorBrush(Color.FromRgb(245,226,228)):
+            new ImageBrush(image){Stretch=Stretch.UniformToFill};
+        PrivacyGlyph.Visibility=image==null?Visibility.Visible:Visibility.Collapsed;
     }
     private static string Age(DateTimeOffset then){
         var elapsed=DateTimeOffset.UtcNow-then;
@@ -262,7 +337,8 @@ public partial class OpalWindow : Window
         Place();Announce(Detail);
     }
     internal void ShowMessage(string text){
-        if(item==null){UpdateEmpty(text);return;}
+        if(closing)return;
+        if(item==null){pendingMessage=text;RenderHistory();return;}
         SetDetail(text);
     }
 
@@ -275,6 +351,7 @@ public partial class OpalWindow : Window
         if(remaining<=0)Dismiss();
     }
     private void KeyPressed(object sender,KeyEventArgs e){
+        if(e.Key==Key.Tab)offerFocus=false;
         if(e.Key==Key.Escape){Dismiss();e.Handled=true;}
         else if(e.Key==Key.Left || e.Key==Key.Right){Navigate(e.Key==Key.Left?-1:1);e.Handled=true;}
         else if(Keyboard.Modifiers==ModifierKeys.Control && item!=null && e.Key is Key.C or Key.S){
@@ -284,16 +361,25 @@ public partial class OpalWindow : Window
     private void Navigate(int delta)
     {
         if(compact||busy||closing||item==null)return;
-        int i=items.FindIndex(r=>r.Key==item.Key)+delta;
-        if(i<0||i>=items.Count)return;
-        Bind(items[i]);Announce(Heading);
+        if(!history.Move(delta))return;
+        Announce(Heading);
         if(prefs.Motion)Tween(Print,OpacityProperty,1,120,.48);
         if(!IsKeyboardFocusWithin)CopyButton.Focus();
     }
     private void DismissClick(object sender,RoutedEventArgs e)=>Dismiss();
     private void PreviousClick(object sender,RoutedEventArgs e)=>Navigate(-1);
     private void NextClick(object sender,RoutedEventArgs e)=>Navigate(1);
-    private void PairClick(object sender,RoutedEventArgs e)=>pair();
+    private void RetryClick(object sender,RoutedEventArgs e)
+    {
+        offerFocus=true;
+        history.Retry();
+    }
+    private void PromptClick(object sender,RoutedEventArgs e)
+    {
+        if(prompt==Prompt.Pair)pair();
+        else if(prompt==Prompt.Retry)RetryClick(sender,e);
+        else if(prompt==Prompt.Browse){offerFocus=true;history.Browse();}
+    }
     private void PrintClick(object sender,RoutedEventArgs e){if(!closing&&!busy&&compact&&item!=null)expand(item);}
     private async void CopyClick(object sender,RoutedEventArgs e)=>await RunAction("copy");
     private async void SaveClick(object sender,RoutedEventArgs e)=>await RunAction("save");
@@ -326,7 +412,7 @@ public partial class OpalWindow : Window
     internal void Dismiss(bool instant=false)
     {
         if(closing)return;
-        closing=true;timer.Stop();
+        StopUpdates();
         if(instant||!prefs.Motion||!IsVisible){Close();return;}
         Tween(Lift,TranslateTransform.YProperty,19,150,Lift.Y);
         var fade=new DoubleAnimation(0,TimeSpan.FromMilliseconds(150));
