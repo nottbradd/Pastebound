@@ -1,0 +1,39 @@
+{
+  "build": "M1.5.1 RC2",
+  "windowsZipSHA256": "bdc86c770f78d6423eba314c8cd559669da755c8fb76d64cf1a1ea1277bc784d",
+  "scope": "Synthetic receiver, browser and controller tests. Endurance measured on the receiver cores.",
+  "passingNamedChecks": {
+    "original": {
+      "regression-after": 13,
+      "sender-after": 9,
+      "additional-after": 7,
+      "stress": 8,
+      "recovery": 8,
+      "migration": 8
+    },
+    "new": {
+      "viewfinder": 24,
+      "repair": 6,
+      "rc1Migration": 8,
+      "recent": 13
+    }
+  },
+  "endurance": {
+    "rc1": {
+      "observedAwakeMinutes": 240.010641,
+      "samples": 242,
+      "verifiedOriginals": 81,
+      "claims": 81,
+      "receipts": 81,
+      "stages": 0
+    },
+    "rc2": {
+      "observedAwakeMinutes": 222.009997,
+      "samples": 224,
+      "verifiedOriginals": 81,
+      "claims": 81,
+      "receipts": 81,
+      "stages": 0
+    }
+  }
+}
